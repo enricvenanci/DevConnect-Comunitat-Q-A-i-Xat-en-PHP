@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 
@@ -30,7 +31,7 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
         </section>
 
         <section class="auth-contenedor">
-            <form class="auth-formulario" action="../procs/login_proc.php" method="POST">
+            <form class="auth-formulario" action="../procs/login_proc.php" method="POST" id="formularioLogin" novalidate>
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Comunidad de desarrolladores</span>
                     <h2>Iniciar sesión</h2>
@@ -48,13 +49,15 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
                 <div class="campo">
                     <label for="username">Username</label>
                     <input type="text" id="username" name="username" maxlength="30"
-                           placeholder="Tu nombre de usuario" autocomplete="username" required>
+                           placeholder="Tu nombre de usuario" autocomplete="username">
+                    <small id="username-error" class="aviso-campo-error"></small>
                 </div>
 
                 <div class="campo">
                     <label for="contrasena">Contraseña</label>
                     <input type="password" id="contrasena" name="contrasena"
-                           placeholder="••••••••" autocomplete="current-password" required>
+                           placeholder="••••••••" autocomplete="current-password">
+                    <small id="contrasena-error" class="aviso-campo-error"></small>
                 </div>
 
                 <button type="submit" class="boton-principal">Iniciar sesión</button>
@@ -63,5 +66,7 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
             </form>
         </section>
     </main>
+
+    <script src="../js/validaciones.js"></script>
 </body>
 </html>
