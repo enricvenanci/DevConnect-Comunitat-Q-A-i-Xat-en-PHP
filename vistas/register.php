@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 
@@ -33,7 +34,7 @@ unset(
         </section>
 
         <section class="auth-contenedor">
-            <form class="auth-formulario" action="../procs/register_proc.php" method="POST">
+            <form class="auth-formulario" action="../procs/register_proc.php" method="POST" id="formularioRegistro" novalidate>
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Únete a DevConnect</span>
                     <h2>Crear cuenta</h2>
@@ -52,35 +53,42 @@ unset(
 
                 <div class="campo">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" maxlength="30"
+                    <input type="text" id="username" name="username" maxlength="20"
                            value="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>"
-                           placeholder="Ej: guille2834" autocomplete="username" required>
+                           placeholder="Ej: guille2834" autocomplete="username">
+                    <small id="username-error" class="aviso-campo-error"></small>
                 </div>
 
                 <div class="campo">
                     <label for="nombre">Nombre real</label>
-                    <input type="text" id="nombre" name="nombre" maxlength="100"
+                    <input type="text" id="nombre" name="nombre" maxlength="50"
                            value="<?php echo htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8'); ?>"
-                           placeholder="Ej: Guillem" autocomplete="name" required>
+                           placeholder="Ej: Guillem" autocomplete="name">
+                    <small id="nombre-error" class="aviso-campo-error"></small>
                 </div>
 
                 <div class="campo">
                     <label for="email">Email</label>
                     <input type="email" id="email" name="email" maxlength="150"
                            value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>"
-                           placeholder="guillem@ejemplo.com" autocomplete="email" required>
+                           placeholder="guillem@ejemplo.com" autocomplete="email">
+                    <small id="email-error" class="aviso-campo-error"></small>
                 </div>
 
                 <div class="campo">
                     <label for="password">Contraseña</label>
                     <input type="password" id="password" name="password"
-                           minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password" required>
+                           minlength="6" maxlength="20" placeholder="Entre 6 y 20 caracteres"
+                           autocomplete="new-password">
+                    <small id="password-error" class="aviso-campo-error"></small>
                 </div>
 
                 <div class="campo">
                     <label for="password2">Repite la contraseña</label>
                     <input type="password" id="password2" name="password2"
-                           minlength="8" placeholder="Introduce de nuevo la contraseña" autocomplete="new-password" required>
+                           minlength="6" maxlength="20" placeholder="Introduce de nuevo la contraseña"
+                           autocomplete="new-password">
+                    <small id="password2-error" class="aviso-campo-error"></small>
                 </div>
 
                 <button type="submit" class="boton-principal">Crear cuenta</button>
@@ -89,5 +97,7 @@ unset(
             </form>
         </section>
     </main>
+
+    <script src="../js/validaciones.js"></script>
 </body>
 </html>
