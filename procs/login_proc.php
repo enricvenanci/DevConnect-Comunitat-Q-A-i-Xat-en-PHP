@@ -5,7 +5,7 @@
 session_start();
 
 // Si alguien entra sin pasar por el formulario, lo devolvemos al login
-if (!isset($_POST['usuario']) || !isset($_POST['contrasena'])) {
+if (!isset($_POST['username']) || !isset($_POST['contrasena'])) {
     header('Location: ../vistas/login.php');
     exit();
 }
@@ -13,7 +13,7 @@ if (!isset($_POST['usuario']) || !isset($_POST['contrasena'])) {
 require_once '../bd/conexion.php';
 require_once '../includes/funciones.php';
 
-$nombre_usuario = limpiarDato($_POST['usuario']);
+$nombre_usuario = limpiarDato($_POST['username']);
 // La contraseña no pasa por limpiarDato: si la modificamos,
 // ya no coincidiría con el hash guardado en la BD
 $contrasena = $_POST['contrasena'];
