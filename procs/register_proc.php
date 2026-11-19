@@ -5,18 +5,18 @@ session_start();
 require_once '../bd/conexion.php';
 require_once '../includes/funciones.php';
 
-exigir_no_login();
+
 
 $errores = array();
 
-$username = '';
 $nombre = '';
+$username = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-    $username = trim($_POST['username'] ?? '');
     $nombre = trim($_POST['nombre'] ?? '');
+    $username = trim($_POST['username'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
     $password2 = $_POST['password2'] ?? '';

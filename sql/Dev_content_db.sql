@@ -8,7 +8,7 @@ CREATE TABLE tbl_usuarios (
     username VARCHAR(50) NOT NULL UNIQUE,
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_solicitudes (
@@ -20,8 +20,8 @@ CREATE TABLE tbl_solicitudes (
     FOREIGN KEY (id_sender) REFERENCES tbl_usuarios(id_usuario) ,
     FOREIGN KEY (id_receiver) REFERENCES tbl_usuarios(id_usuario),
     CHECK (id_sender <> id_receiver),
-    UNIQUE(id_sender, id_reciever)
-);
+    UNIQUE(id_sender, id_receiver)
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_mensajes (
@@ -32,7 +32,7 @@ CREATE TABLE tbl_mensajes (
     sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_sender) REFERENCES tbl_usuarios(id_usuario),
     FOREIGN KEY (id_receiver) REFERENCES tbl_usuarios(id_usuario)
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_preguntas (
@@ -42,7 +42,7 @@ CREATE TABLE tbl_preguntas (
     descripcion TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_usuario) REFERENCES tbl_usuarios(id_usuario)
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_respuestas (
@@ -53,7 +53,7 @@ CREATE TABLE tbl_respuestas (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_pregunta)REFERENCES tbl_preguntas(id_pregunta),
     FOREIGN KEY (id_usuario) REFERENCES tbl_usuarios(id_usuario)
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_adjuntos_preguntas (
@@ -65,7 +65,7 @@ CREATE TABLE tbl_adjuntos_preguntas (
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_pregunta) REFERENCES tbl_preguntas(id_pregunta)
         
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_adjuntos_respuestas (
@@ -76,7 +76,7 @@ CREATE TABLE tbl_adjuntos_respuestas (
     file_type VARCHAR(100) NOT NULL,
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_respuesta) REFERENCES tbl_respuestas(id_respuesta)
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_likes_preguntas (
@@ -87,7 +87,7 @@ CREATE TABLE tbl_likes_preguntas (
     FOREIGN KEY (id_pregunta) REFERENCES tbl_preguntas(id_pregunta),
     PRIMARY KEY (id_usuario, id_pregunta)
     -- Para que una misma persona no de like mas de una vez
-);
+) ENGINE=InnoDB;
 
 
 CREATE TABLE tbl_likes_respuestas (
@@ -98,4 +98,4 @@ CREATE TABLE tbl_likes_respuestas (
     FOREIGN KEY (id_respuesta) REFERENCES tbl_respuestas(id_respuesta),
     PRIMARY KEY (id_usuario, id_respuesta)
     -- Para que una misma persona no de like mas de una vez
-);
+) ENGINE=InnoDB;
