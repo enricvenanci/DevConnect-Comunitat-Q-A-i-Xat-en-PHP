@@ -168,6 +168,17 @@ body {
     transition: background 0.2s, transform 0.2s;
 }
 
+.campo-error {
+    border: 2px solid #e53935 !important;
+    background-color: #fff0f0;
+}
+
+.aviso-campo-error {
+    color: #e53935;
+    font-size: 14px;
+    font-weight: bold;
+}
+
 .boton-principal:hover {
     background: var(--color-primario-oscuro);
 }
