@@ -1,3 +1,15 @@
+/* FUNCIONES GENERALES DE ERRORES */
+
+function mostrarError(input, mensajeElemento, mensaje) {
+    input.classList.add("campo-error");
+    mensajeElemento.textContent = mensaje;
+}
+
+function quitarError(input, mensajeElemento) {
+    input.classList.remove("campo-error");
+    mensajeElemento.textContent = "";
+}
+
 
 /* LOGIN */
 
@@ -13,21 +25,21 @@ if (document.getElementById("formularioLogin")) {
         var valor = usernameLogin.value.trim();
 
         if (valor == "") {
-            usernameLoginError.textContent = "El username es obligatorio.";
+            mostrarError(usernameLogin, usernameLoginError, "El username es obligatorio.");
             return false;
         }
 
-        usernameLoginError.textContent = "";
+        quitarError(usernameLogin, usernameLoginError);
         return true;
     }
 
     function validarContrasenaLogin() {
         if (contrasenaLogin.value == "") {
-            contrasenaLoginError.textContent = "La contraseña es obligatoria.";
+            mostrarError(contrasenaLogin, contrasenaLoginError, "La contraseña es obligatoria.");
             return false;
         }
 
-        contrasenaLoginError.textContent = "";
+        quitarError(contrasenaLogin, contrasenaLoginError);
         return true;
     }
 
@@ -74,14 +86,14 @@ if (document.getElementById("formularioRegistro")) {
         var valor = usernameRegistro.value.trim();
 
         if (valor == "") {
-            usernameRegistroError.textContent = "El username es obligatorio.";
+            mostrarError(usernameRegistro, usernameRegistroError, "El username es obligatorio.");
             return false;
         } else if (valor.length < 3 || valor.length > 20) {
-            usernameRegistroError.textContent = "El username debe tener entre 3 y 20 caracteres.";
+            mostrarError(usernameRegistro, usernameRegistroError, "El username debe tener entre 3 y 20 caracteres.");
             return false;
         }
 
-        usernameRegistroError.textContent = "";
+        quitarError(usernameRegistro, usernameRegistroError);
         return true;
     }
 
@@ -89,14 +101,14 @@ if (document.getElementById("formularioRegistro")) {
         var valor = nombreRegistro.value.trim();
 
         if (valor == "") {
-            nombreRegistroError.textContent = "El nombre es obligatorio.";
+            mostrarError(nombreRegistro, nombreRegistroError, "El nombre es obligatorio.");
             return false;
         } else if (valor.length < 3 || valor.length > 50) {
-            nombreRegistroError.textContent = "El nombre debe tener entre 3 y 50 caracteres.";
+            mostrarError(nombreRegistro, nombreRegistroError, "El nombre debe tener entre 3 y 50 caracteres.");
             return false;
         }
 
-        nombreRegistroError.textContent = "";
+        quitarError(nombreRegistro, nombreRegistroError);
         return true;
     }
 
@@ -105,14 +117,14 @@ if (document.getElementById("formularioRegistro")) {
         var expresion = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (valor == "") {
-            emailRegistroError.textContent = "El email es obligatorio.";
+            mostrarError(emailRegistro, emailRegistroError, "El email es obligatorio.");
             return false;
         } else if (!expresion.test(valor)) {
-            emailRegistroError.textContent = "Introduce un email con un formato válido.";
+            mostrarError(emailRegistro, emailRegistroError, "Introduce un email con un formato válido.");
             return false;
         }
 
-        emailRegistroError.textContent = "";
+        quitarError(emailRegistro, emailRegistroError);
         return true;
     }
 
@@ -120,14 +132,14 @@ if (document.getElementById("formularioRegistro")) {
         var valor = passwordRegistro.value;
 
         if (valor == "") {
-            passwordRegistroError.textContent = "La contraseña es obligatoria.";
+            mostrarError(passwordRegistro, passwordRegistroError, "La contraseña es obligatoria.");
             return false;
         } else if (valor.length < 6 || valor.length > 20) {
-            passwordRegistroError.textContent = "La contraseña debe tener entre 6 y 20 caracteres.";
+            mostrarError(passwordRegistro, passwordRegistroError, "La contraseña debe tener entre 6 y 20 caracteres.");
             return false;
         }
 
-        passwordRegistroError.textContent = "";
+        quitarError(passwordRegistro, passwordRegistroError);
 
         if (password2Registro.value != "") {
             validarPassword2Registro();
@@ -138,14 +150,14 @@ if (document.getElementById("formularioRegistro")) {
 
     function validarPassword2Registro() {
         if (password2Registro.value == "") {
-            password2RegistroError.textContent = "Debes repetir la contraseña.";
+            mostrarError(password2Registro, password2RegistroError, "Debes repetir la contraseña.");
             return false;
         } else if (password2Registro.value != passwordRegistro.value) {
-            password2RegistroError.textContent = "Las contraseñas no coinciden.";
+            mostrarError(password2Registro, password2RegistroError, "Las contraseñas no coinciden.");
             return false;
         }
 
-        password2RegistroError.textContent = "";
+        quitarError(password2Registro, password2RegistroError);
         return true;
     }
 
