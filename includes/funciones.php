@@ -1,80 +1,92 @@
-
 <?php
-    // FUNCIONES
-    // Funciones sencillas que usamos en varias páginas (sin consultas ni redirecciones).
+function limpiarDato($dato) {
+    if (!is_scalar($dato)) {
+        return '';
+    }
+    return trim((string) $dato);
+}
 
-    // Quitamos espacios y convertimos < > " ' & en texto normal para evitar XSS
-    function limpiarDato($dato) {
-        $dato = trim($dato);
-        $dato = htmlspecialchars($dato);
-        return $dato;
+function escapar($dato) {
+    return htmlspecialchars((string) $dato, ENT_QUOTES, 'UTF-8');
+}
+
+function camposVacios($campo1, $campo2) {
+    return trim((string) $campo1) === '' || trim((string) $campo2) === '';
+}
+
+function validar_registro($username, $nombre, $email, $password, $password2) {
+    $errores = array();
+    $username = is_string($username) ? trim($username) : '';
+    $nombre = is_string($nombre) ? trim($nombre) : '';
+    $email = is_string($email) ? trim($email) : '';
+    $password = is_string($password) ? $password : '';
+    $password2 = is_string($password2) ? $password2 : '';
+
+    if ($username === '' || $nombre === '' || $email === '' || $password === '' || $password2 === '') {
+        $errores[] = 'Todos los campos son obligatorios.';
+    }
+    if ($username !== '' && !preg_match('/^[a-zA-Z0-9_]{3,50}$/', $username)) {
+        $errores[] = 'El username debe tener entre 3 y 50 caracteres: letras, números o guion bajo.';
+    }
+    if ($nombre !== '' && (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 100)) {
+        $errores[] = 'El nombre real debe tener entre 3 y 100 caracteres.';
+    }
+    if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100)) {
+        $errores[] = 'Introduce un email válido de hasta 100 caracteres.';
+    }
+    if ($password !== '' && !preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}$/', $password)) {
+        $errores[] = 'La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas y números.';
+    }
+    if ($password !== $password2) {
+        $errores[] = 'Las contraseñas no coinciden.';
     }
 
-    // Devuelve true si alguno de los dos campos está vacío
-    function camposVacios($campo1, $campo2) {
-        if (empty($campo1) || empty($campo2)) {
-            $error = true;
-        } else {
-            $error = false;
-        }
-        return $error;
+    return $errores;
+}
+
+function username_existe($conexion, $username) {
+    $stmt = $conexion->prepare('SELECT id_usuario FROM tbl_usuarios WHERE username = :username');
+    $stmt->execute(array(':username' => $username));
+    return $stmt->fetchColumn() !== false;
+}
+
+function email_existe($conexion, $email) {
+    $stmt = $conexion->prepare('SELECT id_usuario FROM tbl_usuarios WHERE email = :email');
+    $stmt->execute(array(':email' => $email));
+    return $stmt->fetchColumn() !== false;
+}
+
+function crear_usuario($conexion, $username, $nombre, $email, $password) {
+    $password_hash = password_hash($password, PASSWORD_BCRYPT);
+    $stmt = $conexion->prepare(
+        'INSERT INTO tbl_usuarios (username, nombre, email, password)
+         VALUES (:username, :nombre, :email, :password)'
+    );
+    $stmt->execute(array(
+        ':username' => $username,
+        ':nombre' => $nombre,
+        ':email' => $email,
+        ':password' => $password_hash
+    ));
+}
+
+function exigir_login($destino) {
+    if (!isset($_SESSION['usuario'])) {
+        header('Location: ' . $destino);
+        exit();
     }
+}
 
-    function validar_registro($username, $nombre, $email, $password, $password2) {
-        $errores = array();
-
-        if ($username === '' || $nombre === '' || $email === '' || $password === '' || $password2 === '') {
-            $errores[] = 'Todos los campos son obligatorios.';
-        }
-
-        if ($username !== '' && !preg_match('/^[a-zA-Z0-9_]{3,30}$/', $username)) {
-            $errores[] = 'El username debe tener entre 3 y 30 caracteres: letras, números o guion bajo.';
-        }
-
-        if ($nombre !== '' && mb_strlen($nombre) < 3) {
-            $errores[] = 'El nombre real debe tener al menos 3 caracteres.';
-        }
-
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errores[] = 'Introduce un email válido.';
-        }
-
-        if (strlen($password) < 8) {
-            $errores[] = 'La contraseña debe tener al menos 8 caracteres.';
-        }
-
-        if ($password !== $password2) {
-            $errores[] = 'Las contraseñas no coinciden.';
-        }
-
-        return $errores;
+function exigir_no_login($destino) {
+    if (isset($_SESSION['usuario'])) {
+        header('Location: ' . $destino);
+        exit();
     }
+}
 
-    function username_existe($conexion, $username) {
-        $sql = "SELECT id_usuario FROM tbl_usuarios WHERE username = :username";
-        $stmt = $conexion->prepare($sql);
-        $stmt->execute(array(':username' => $username));
-        return $stmt->fetchColumn() !== false;
-    }
-
-    function email_existe($conexion, $email) {
-        $sql = "SELECT id_usuarios FROM tbl_usuarios WHERE email = :email";
-        $stmt = $conexion->prepare($sql);
-        $stmt->execute(array(':email' => $email));
-        return $stmt->fetchColumn() !== false;
-    }
-
-    function crear_usuario($conexion, $username, $nombre, $email, $password) {
-        $password_hash = password_hash($password, PASSWORD_BCRYPT);
-
-        $sql = "INSERT INTO tbl_usuarios (nombre, username, email, password)
-                VALUES (:nombre, :username, :email, :password)";
-
-        $stmt = $conexion->prepare($sql);
-        $stmt->bindParam(':username', $username);
-        $stmt->bindParam(':nombre', $nombre);
-        $stmt->bindParam(':email', $email);
-        $stmt->bindParam(':password', $password_hash);
-        $stmt->execute();
-    }
+function obtener_mensaje_error() {
+    $mensaje = isset($_SESSION['error']) ? $_SESSION['error'] : '';
+    unset($_SESSION['error']);
+    return $mensaje;
+}
 ?>
