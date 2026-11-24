@@ -1,13 +1,20 @@
 <?php
+session_start();
 require_once '../includes/funciones.php';
 
+exigir_no_login('dashboard.php');
+
+$errores = $_SESSION['errores'] ?? array();
 $username = $_SESSION['form_username'] ?? '';
 $nombre = $_SESSION['form_nombre'] ?? '';
 $email = $_SESSION['form_email'] ?? '';
-$errores = $_SESSION['errores'] ?? [];
 
-// Limpiamos los datos de la sesión después de recuperarlos
-unset($_SESSION['form_username'], $_SESSION['form_nombre'], $_SESSION['form_email'], $_SESSION['errores']);
+unset(
+    $_SESSION['errores'],
+    $_SESSION['form_username'],
+    $_SESSION['form_nombre'],
+    $_SESSION['form_email']
+);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -24,14 +31,12 @@ unset($_SESSION['form_username'], $_SESSION['form_nombre'], $_SESSION['form_emai
                 <span class="marca-icono">D</span>
                 <span>DevConnect</span>
             </div>
-
             <h1>Crea tu perfil y empieza a conectar.</h1>
             <p>Publica preguntas, responde a la comunidad y encuentra a otros desarrolladores.</p>
         </section>
 
         <section class="auth-contenedor">
-            <form class="auth-formulario" action="../procs/register_proc.php" method="POST" id="formularioRegistro" novalidate>
-
+            <form class="auth-formulario" action="../procs/register_proc.php" method="POST">
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Únete a DevConnect</span>
                     <h2>Crear cuenta</h2>
@@ -42,7 +47,7 @@ unset($_SESSION['form_username'], $_SESSION['form_nombre'], $_SESSION['form_emai
                     <div class="alerta alerta-error" role="alert">
                         <ul>
                             <?php foreach ($errores as $error): ?>
-                                <li><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></li>
+                                <li><?php echo escapar($error); ?></li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
@@ -50,53 +55,47 @@ unset($_SESSION['form_username'], $_SESSION['form_nombre'], $_SESSION['form_emai
 
                 <div class="campo">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" maxlength="20"
-                   value="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>"
-                   placeholder="Ej: guille2834" autocomplete="username">
-                    <small id="username-error" class="aviso-campo-error"></small>
+                    <input type="text" id="username" name="username" minlength="3" maxlength="50"
+                           pattern="[A-Za-z0-9_]{3,50}" title="Usa entre 3 y 50 letras, números o guiones bajos."
+                           value="<?php echo escapar($username); ?>"
+                           placeholder="Ej: guille2834" autocomplete="username" required>
                 </div>
 
                 <div class="campo">
                     <label for="nombre">Nombre real</label>
-                    <input type="text" id="nombre" name="nombre" maxlength="50"
-                   value="<?php echo htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8'); ?>"
-                   placeholder="Ej: Guillem" autocomplete="name">
-                    <small id="nombre-error" class="aviso-campo-error"></small>
+                    <input type="text" id="nombre" name="nombre" minlength="3" maxlength="100"
+                           value="<?php echo escapar($nombre); ?>"
+                           placeholder="Ej: Guillem" autocomplete="name" required>
                 </div>
 
                 <div class="campo">
                     <label for="email">Email</label>
-                    <input type="email" id="email" name="email" maxlength="150"
-                   value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>"
-                   placeholder="guillem@ejemplo.com" autocomplete="email">
-                    <small id="email-error" class="aviso-campo-error"></small>
+                    <input type="email" id="email" name="email" maxlength="100"
+                           value="<?php echo escapar($email); ?>"
+                           placeholder="guillem@ejemplo.com" autocomplete="email" required>
                 </div>
 
                 <div class="campo">
                     <label for="password">Contraseña</label>
                     <input type="password" id="password" name="password"
-                   minlength="6" maxlength="20" placeholder="Entre 6 y 20 caracteres"
-                   autocomplete="new-password">
-                    <small id="password-error" class="aviso-campo-error"></small>
+                           minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}"
+                           title="Incluye al menos 8 caracteres, una mayúscula, una minúscula y un número."
+                           placeholder="Mínimo 8 caracteres, mayúscula, minúscula y número" autocomplete="new-password" required>
                 </div>
 
                 <div class="campo">
                     <label for="password2">Repite la contraseña</label>
                     <input type="password" id="password2" name="password2"
-                   minlength="6" maxlength="20" placeholder="Introduce de nuevo la contraseña"
-                   autocomplete="new-password">
-                    <small id="password2-error" class="aviso-campo-error"></small>
+                           minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}"
+                           title="Incluye al menos 8 caracteres, una mayúscula, una minúscula y un número."
+                           placeholder="Introduce de nuevo la contraseña" autocomplete="new-password" required>
                 </div>
 
                 <button type="submit" class="boton-principal">Crear cuenta</button>
 
-                <p class="auth-cambio">
-                    ¿Ya tienes cuenta? <a href="login.php">Iniciar sesión</a>
-                </p>
+                <p class="auth-cambio">¿Ya tienes cuenta? <a href="login.php">Iniciar sesión</a></p>
             </form>
         </section>
     </main>
-
-    <script src="../js/validaciones.js"></script>
 </body>
 </html>

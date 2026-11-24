@@ -16,7 +16,7 @@ require_once '../includes/funciones.php';
 $nombre_usuario = limpiarDato($_POST['username']);
 // La contraseña no pasa por limpiarDato: si la modificamos,
 // ya no coincidiría con el hash guardado en la BD
-$contrasena = $_POST['contrasena'];
+$contrasena = is_string($_POST['contrasena']) ? $_POST['contrasena'] : '';
 
 // Comprobamos que no lleguen campos vacíos (el required del HTML se puede saltar)
 if (camposVacios($nombre_usuario, $contrasena)) {
@@ -25,34 +25,35 @@ if (camposVacios($nombre_usuario, $contrasena)) {
     exit();
 }
 
-// Nuestros usuarios solo llevan letras y números
-if (!preg_match('/^[a-zA-Z0-9]+$/', $nombre_usuario)) {
-    $_SESSION['error'] = 'El usuario solo puede tener letras y números.';
+// Los usernames pueden incluir letras, números y guion bajo.
+if (!preg_match('/^[a-zA-Z0-9_]{3,50}$/', $nombre_usuario)) {
+    $_SESSION['error'] = 'El username debe tener entre 3 y 50 caracteres: letras, números o guion bajo.';
     header('Location: ../vistas/login.php');
     exit();
 }
 
-// Buscamos al usuario y nos traemos su id, el hash de la contraseña, el nombre y el rol
+// Buscamos el usuario en la tabla definida por bd.sql.
 try {
-    $sql = "SELECT id_usuario, username, password FROM tbl_usuarios WHERE username = ?";
+    $sql = "SELECT id_usuario, password, nombre FROM tbl_usuarios WHERE username = :username";
     $stmt = $conexion->prepare($sql);
-    $stmt->execute([$nombre_usuario]);
+    $stmt->execute(array(':username' => $nombre_usuario));
 } catch (PDOException $e) {
-    echo "No se ha podido iniciar sesión. Inténtalo de nuevo más tarde.";
-    die();
+    $_SESSION['error'] = 'No se ha podido iniciar sesión. Inténtalo de nuevo más tarde.';
+    header('Location: ../vistas/login.php');
+    exit();
 }
 
-if ($stmt->rowCount() === 1) {
-    $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+$usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+if ($usuario) {
 
     if (password_verify($contrasena, $usuario['password'])) {
         // Creamos un id de sesión nuevo al entrar: si alguien tenía el anterior,
         // ya no le sirve (el true borra la sesión vieja)
         session_regenerate_id(true);
 
-        // Guardamos el id, y el nombre y el rol para las cabeceras
+        // Guardamos el id y el nombre para mostrar la sesión.
         $_SESSION['usuario'] = $usuario['id_usuario'];
-        $_SESSION['nom_real'] = $usuario['nom_real'];
+        $_SESSION['nom_real'] = $usuario['nombre'];
         header('Location: ../vistas/dashboard.php');
         exit();
     }

@@ -1,15 +1,12 @@
-
 <?php
 session_start();
+require_once '../includes/funciones.php';
 
-if (isset($_SESSION['usuario'])) {
-    header('Location: dashboard.php');
-    exit();
-}
+exigir_no_login('dashboard.php');
 
-$error = $_SESSION['error'] ?? '';
+$error = obtener_mensaje_error();
 $mensaje = $_SESSION['mensaje'] ?? '';
-unset($_SESSION['error'], $_SESSION['mensaje']);
+unset($_SESSION['mensaje']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -31,7 +28,7 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
         </section>
 
         <section class="auth-contenedor">
-            <form class="auth-formulario" action="../procs/login_proc.php" method="POST" id="formularioLogin" novalidate>
+            <form class="auth-formulario" action="../procs/login_proc.php" method="POST">
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Comunidad de desarrolladores</span>
                     <h2>Iniciar sesión</h2>
@@ -48,16 +45,15 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
 
                 <div class="campo">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" maxlength="30"
-                           placeholder="Tu nombre de usuario" autocomplete="username">
-                    <small id="username-error" class="aviso-campo-error"></small>
+                    <input type="text" id="username" name="username" minlength="3" maxlength="50"
+                           pattern="[A-Za-z0-9_]{3,50}" title="Usa entre 3 y 50 letras, números o guiones bajos."
+                           placeholder="Tu nombre de usuario" autocomplete="username" required>
                 </div>
 
                 <div class="campo">
                     <label for="contrasena">Contraseña</label>
                     <input type="password" id="contrasena" name="contrasena"
-                           placeholder="••••••••" autocomplete="current-password">
-                    <small id="contrasena-error" class="aviso-campo-error"></small>
+                           placeholder="••••••••" autocomplete="current-password" required>
                 </div>
 
                 <button type="submit" class="boton-principal">Iniciar sesión</button>
@@ -66,7 +62,5 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
             </form>
         </section>
     </main>
-
-    <script src="../js/validaciones.js"></script>
 </body>
 </html>
