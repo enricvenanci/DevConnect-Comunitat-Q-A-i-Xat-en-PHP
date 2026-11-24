@@ -1,14 +1,12 @@
 <?php
 session_start();
+require_once '../includes/funciones.php';
 
-if (isset($_SESSION['usuario'])) {
-    header('Location: dashboard.php');
-    exit();
-}
+exigir_no_login('dashboard.php');
 
-$error = $_SESSION['error'] ?? '';
+$error = obtener_mensaje_error();
 $mensaje = $_SESSION['mensaje'] ?? '';
-unset($_SESSION['error'], $_SESSION['mensaje']);
+unset($_SESSION['mensaje']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -47,7 +45,8 @@ unset($_SESSION['error'], $_SESSION['mensaje']);
 
                 <div class="campo">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" maxlength="30"
+                    <input type="text" id="username" name="username" minlength="3" maxlength="50"
+                           pattern="[A-Za-z0-9_]{3,50}" title="Usa entre 3 y 50 letras, números o guiones bajos."
                            placeholder="Tu nombre de usuario" autocomplete="username" required>
                 </div>
 

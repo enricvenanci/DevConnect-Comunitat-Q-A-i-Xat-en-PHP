@@ -5,7 +5,12 @@ session_start();
 require_once '../bd/conexion.php';
 require_once '../includes/funciones.php';
 
-exigir_no_login();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: ../vistas/register.php');
+    exit();
+}
+
+exigir_no_login('../vistas/dashboard.php');
 
 $errores = array();
 
@@ -15,11 +20,11 @@ $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-    $username = trim($_POST['username'] ?? '');
-    $nombre = trim($_POST['nombre'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
-    $password2 = $_POST['password2'] ?? '';
+    $username = limpiarDato($_POST['username'] ?? '');
+    $nombre = limpiarDato($_POST['nombre'] ?? '');
+    $email = limpiarDato($_POST['email'] ?? '');
+    $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+    $password2 = isset($_POST['password2']) && is_string($_POST['password2']) ? $_POST['password2'] : '';
 
     $errores = validar_registro($username, $nombre, $email, $password, $password2);
 
