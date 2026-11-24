@@ -518,6 +518,42 @@ body {
     overflow-wrap: anywhere;
 }
 
+.form-like {
+    display: inline-block;
+}
+
+.boton-like {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    border: 1px solid #b8cbd7;
+    border-radius: 18px;
+    background: #ffffff;
+    color: #687780;
+    padding: 7px 12px;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.boton-like span {
+    display: inline-grid;
+    min-width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf4f8;
+    font-size: 12px;
+}
+
+.boton-like:hover,
+.boton-like.like-activo {
+    border-color: #1373b8;
+    color: #1373b8;
+    background: #eef7fc;
+}
+
 .panel-formulario {
     padding: 28px;
 }

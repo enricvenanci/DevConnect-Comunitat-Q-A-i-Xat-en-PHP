@@ -6,11 +6,15 @@ require_once '../bd/conexion.php';
 
 $sql = 'SELECT p.id_pregunta, p.titulo, p.descripcion, p.hora_subida,
                u.id_usuario, u.username, u.nombre,
-               (SELECT COUNT(*) FROM tbl_respuestas r WHERE r.id_pregunta = p.id_pregunta) AS total_respuestas
+               (SELECT COUNT(*) FROM tbl_respuestas r WHERE r.id_pregunta = p.id_pregunta) AS total_respuestas,
+               (SELECT COUNT(*) FROM tbl_likes_preguntas lp WHERE lp.id_pregunta = p.id_pregunta) AS total_likes,
+               (SELECT COUNT(*) FROM tbl_likes_preguntas lp
+                WHERE lp.id_pregunta = p.id_pregunta AND lp.id_usuario = :id_usuario) AS ha_dado_like
         FROM tbl_preguntas p
         INNER JOIN tbl_usuarios u ON u.id_usuario = p.id_usuario
         ORDER BY p.hora_subida DESC';
 $stmt = $conexion->prepare($sql);
+$stmt->bindValue(':id_usuario', (int) $_SESSION['usuario'], PDO::PARAM_INT);
 $stmt->execute();
 $preguntas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $error = obtener_mensaje_error();
@@ -70,6 +74,14 @@ $error = obtener_mensaje_error();
                                 Ver pregunta y <?php echo (int) $pregunta['total_respuestas']; ?>
                                 <?php echo (int) $pregunta['total_respuestas'] === 1 ? 'respuesta' : 'respuestas'; ?>
                             </a>
+                            <form class="form-like" action="../procs/like_proc.php" method="POST">
+                                <input type="hidden" name="tipo" value="pregunta">
+                                <input type="hidden" name="origen" value="dashboard">
+                                <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
+                                <button class="boton-like <?php echo (int) $pregunta['ha_dado_like'] === 1 ? 'like-activo' : ''; ?>" type="submit">
+                                    &#9829; <span><?php echo (int) $pregunta['total_likes']; ?></span>
+                                </button>
+                            </form>
                             <?php if ((int) $pregunta['id_usuario'] === (int) $_SESSION['usuario']): ?>
                                 <span class="acciones-propias">
                                     <a href="pregunta_form.php?id=<?php echo (int) $pregunta['id_pregunta']; ?>">Editar</a>
