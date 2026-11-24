@@ -328,6 +328,131 @@ body {
     padding: 48px 0 72px;
 }
 
+.buscador-superior {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 32px;
+}
+
+#buscador {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 620px);
+}
+
+#buscador .buscador-icono {
+    position: absolute;
+    left: 14px;
+    width: 19px;
+    height: 19px;
+    color: var(--color-muted);
+    pointer-events: none;
+}
+
+#buscador input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px 10px 42px;
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
+    background: #ffffff;
+    color: var(--color-texto);
+    font: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#buscador input[type="search"]:focus {
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 3px rgba(19, 115, 184, 0.12);
+}
+
+.boton-buscar {
+    min-height: 46px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--color-primario);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+
+.boton-buscar:hover {
+    background: var(--color-primario-oscuro);
+}
+
+.buscador-limpiar {
+    min-height: 46px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.resultados-busqueda {
+    display: grid;
+    gap: 28px;
+}
+
+#resultados-usuarios h2,
+#resultados-preguntas h2 {
+    margin: 0 0 12px;
+    color: var(--color-muted);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+#resultados-usuarios ul,
+#resultados-preguntas ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.usuario-encontrado,
+.pregunta-encontrada {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 1px solid var(--color-borde);
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(36, 75, 97, 0.05);
+}
+
+.usuario-encontrado strong {
+    color: var(--color-texto);
+}
+
+.usuario-encontrado span {
+    color: var(--color-muted);
+    font-size: 14px;
+}
+
+.pregunta-encontrada {
+    color: #12384f;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.pregunta-encontrada:hover {
+    border-color: #9dc5de;
+    background: #f5fafe;
+    text-decoration: underline;
+}
+
 .foro-intro {
     display: flex;
     align-items: center;
