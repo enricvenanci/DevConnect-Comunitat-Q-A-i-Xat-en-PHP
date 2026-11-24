@@ -14,10 +14,10 @@ if ($editando) {
         'SELECT id_pregunta, titulo, descripcion FROM tbl_preguntas
          WHERE id_pregunta = :id_pregunta AND id_usuario = :id_usuario'
     );
-    $stmt->execute(array(
-        ':id_pregunta' => $id_pregunta,
-        ':id_usuario' => $_SESSION['usuario']
-    ));
+    $id_usuario = (int) $_SESSION['usuario'];
+    $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+    $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+    $stmt->execute();
     $pregunta = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$pregunta) {
         http_response_code(404);
