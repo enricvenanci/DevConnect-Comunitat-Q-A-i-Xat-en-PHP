@@ -1,6 +1,7 @@
 <?php
 // CONEXIÓN A LA BASE DE DATOS
 // La incluyen con require_once las vistas y los procesos que usan la BD.
+// hola
 
 $servidor = 'localhost';
 $nombre_bd = 'db_dev_content';
