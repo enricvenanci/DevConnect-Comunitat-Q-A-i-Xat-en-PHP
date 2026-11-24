@@ -131,6 +131,9 @@ $error = obtener_mensaje_error();
                                     <div class="usuario-encontrado">
                                         <strong><?php echo escapar($usuarioEncontrado['nombre']); ?></strong>
                                         <span>@<?php echo escapar($usuarioEncontrado['username']); ?></span>
+                                        <form action="perfil.php" method="POST">
+                                            <button class="boton-secundario" type="submit">Ver perfil</button>
+                                        </form>                                    
                                     </div>
                                 </li>
                             <?php endforeach; ?>
