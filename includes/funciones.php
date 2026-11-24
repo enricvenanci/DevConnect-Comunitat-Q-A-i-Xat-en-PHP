@@ -46,13 +46,15 @@ function validar_registro($username, $nombre, $email, $password, $password2) {
 
 function username_existe($conexion, $username) {
     $stmt = $conexion->prepare('SELECT id_usuario FROM tbl_usuarios WHERE username = :username');
-    $stmt->execute(array(':username' => $username));
+    $stmt->bindParam(':username', $username, PDO::PARAM_STR);
+    $stmt->execute();
     return $stmt->fetchColumn() !== false;
 }
 
 function email_existe($conexion, $email) {
     $stmt = $conexion->prepare('SELECT id_usuario FROM tbl_usuarios WHERE email = :email');
-    $stmt->execute(array(':email' => $email));
+    $stmt->bindParam(':email', $email, PDO::PARAM_STR);
+    $stmt->execute();
     return $stmt->fetchColumn() !== false;
 }
 
@@ -62,12 +64,11 @@ function crear_usuario($conexion, $username, $nombre, $email, $password) {
         'INSERT INTO tbl_usuarios (username, nombre, email, password)
          VALUES (:username, :nombre, :email, :password)'
     );
-    $stmt->execute(array(
-        ':username' => $username,
-        ':nombre' => $nombre,
-        ':email' => $email,
-        ':password' => $password_hash
-    ));
+    $stmt->bindParam(':username', $username, PDO::PARAM_STR);
+    $stmt->bindParam(':nombre', $nombre, PDO::PARAM_STR);
+    $stmt->bindParam(':email', $email, PDO::PARAM_STR);
+    $stmt->bindParam(':password', $password_hash, PDO::PARAM_STR);
+    $stmt->execute();
 }
 
 function exigir_login($destino) {

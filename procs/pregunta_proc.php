@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 require_once '../bd/conexion.php';
 $accion = $_POST['accion'] ?? '';
 $id_pregunta = filter_var(limpiarDato($_POST['id_pregunta'] ?? ''), FILTER_VALIDATE_INT);
+$id_usuario = (int) $_SESSION['usuario'];
 
 try {
     if ($accion === 'crear' || $accion === 'editar') {
@@ -27,11 +28,10 @@ try {
                 'INSERT INTO tbl_preguntas (id_usuario, titulo, descripcion)
                  VALUES (:id_usuario, :titulo, :descripcion)'
             );
-            $stmt->execute(array(
-                ':id_usuario' => $_SESSION['usuario'],
-                ':titulo' => $titulo,
-                ':descripcion' => $descripcion
-            ));
+            $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+            $stmt->bindParam(':titulo', $titulo, PDO::PARAM_STR);
+            $stmt->bindParam(':descripcion', $descripcion, PDO::PARAM_STR);
+            $stmt->execute();
             $id_pregunta = $conexion->lastInsertId();
         } else {
             if (!$id_pregunta || $id_pregunta < 1) {
@@ -42,15 +42,16 @@ try {
                 'UPDATE tbl_preguntas SET titulo = :titulo, descripcion = :descripcion
                  WHERE id_pregunta = :id_pregunta AND id_usuario = :id_usuario'
             );
-            $stmt->execute(array(
-                ':titulo' => $titulo,
-                ':descripcion' => $descripcion,
-                ':id_pregunta' => $id_pregunta,
-                ':id_usuario' => $_SESSION['usuario']
-            ));
+            $stmt->bindParam(':titulo', $titulo, PDO::PARAM_STR);
+            $stmt->bindParam(':descripcion', $descripcion, PDO::PARAM_STR);
+            $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+            $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+            $stmt->execute();
             if ($stmt->rowCount() === 0) {
                 $stmt = $conexion->prepare('SELECT id_pregunta FROM tbl_preguntas WHERE id_pregunta = :id_pregunta AND id_usuario = :id_usuario');
-                $stmt->execute(array(':id_pregunta' => $id_pregunta, ':id_usuario' => $_SESSION['usuario']));
+                $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+                $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+                $stmt->execute();
                 if (!$stmt->fetchColumn()) {
                     http_response_code(403);
                     exit('No tienes permiso para editar esta pregunta.');
@@ -68,24 +69,32 @@ try {
         }
         $conexion->beginTransaction();
         $stmt = $conexion->prepare('SELECT id_pregunta FROM tbl_preguntas WHERE id_pregunta = :id_pregunta AND id_usuario = :id_usuario');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta, ':id_usuario' => $_SESSION['usuario']));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+        $stmt->execute();
         if (!$stmt->fetchColumn()) {
             $conexion->rollBack();
             http_response_code(403);
             exit('No tienes permiso para eliminar esta pregunta.');
         }
         $stmt = $conexion->prepare('DELETE FROM tbl_likes_preguntas WHERE id_pregunta = :id_pregunta');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
         $stmt = $conexion->prepare('DELETE lr FROM tbl_likes_respuestas lr INNER JOIN tbl_respuestas r ON r.id_respuesta = lr.id_respuesta WHERE r.id_pregunta = :id_pregunta');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
         $stmt = $conexion->prepare('DELETE FROM tbl_adjuntos_respuestas WHERE id_respuesta IN (SELECT id_respuesta FROM tbl_respuestas WHERE id_pregunta = :id_pregunta)');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
         $stmt = $conexion->prepare('DELETE FROM tbl_respuestas WHERE id_pregunta = :id_pregunta');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
         $stmt = $conexion->prepare('DELETE FROM tbl_adjuntos_preguntas WHERE id_pregunta = :id_pregunta');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
         $stmt = $conexion->prepare('DELETE FROM tbl_preguntas WHERE id_pregunta = :id_pregunta');
-        $stmt->execute(array(':id_pregunta' => $id_pregunta));
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
         $conexion->commit();
         header('Location: ../vistas/dashboard.php');
         exit();

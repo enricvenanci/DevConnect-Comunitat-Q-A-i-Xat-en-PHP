@@ -17,7 +17,8 @@ $stmt = $conexion->prepare(
      FROM tbl_preguntas p INNER JOIN tbl_usuarios u ON u.id_usuario = p.id_usuario
      WHERE p.id_pregunta = :id_pregunta'
 );
-$stmt->execute(array(':id_pregunta' => $id_pregunta));
+$stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+$stmt->execute();
 $pregunta = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$pregunta) {
     http_response_code(404);
@@ -30,7 +31,8 @@ $stmt = $conexion->prepare(
      WHERE r.id_pregunta = :id_pregunta
      ORDER BY r.hora_subida DESC, r.id_respuesta DESC'
 );
-$stmt->execute(array(':id_pregunta' => $id_pregunta));
+$stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+$stmt->execute();
 $respuestas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $error = obtener_mensaje_error();
 ?>
