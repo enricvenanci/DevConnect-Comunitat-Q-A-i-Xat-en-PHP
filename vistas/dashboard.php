@@ -73,7 +73,7 @@ $error = obtener_mensaje_error();
                             <?php if ((int) $pregunta['id_usuario'] === (int) $_SESSION['usuario']): ?>
                                 <span class="acciones-propias">
                                     <a href="pregunta_form.php?id=<?php echo (int) $pregunta['id_pregunta']; ?>">Editar</a>
-                                    <form action="../procs/pregunta_proc.php" method="POST">
+                                    <form action="../procs/eliminar_pregunta_proc.php" method="POST">
                                         <input type="hidden" name="accion" value="eliminar">
                                         <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
                                         <button class="enlace-peligro" type="submit">Eliminar</button>

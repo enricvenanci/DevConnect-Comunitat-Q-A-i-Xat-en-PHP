@@ -103,7 +103,7 @@ try {
     if ($conexion->inTransaction()) {
         $conexion->rollBack();
     }
-    $_SESSION['error'] = 'No se pudo guardar la pregunta. Inténtalo de nuevo.';
+    $_SESSION['error'] = 'No se pudo eliminar la pregunta. Inténtalo de nuevo.';
     header('Location: ../vistas/dashboard.php');
     exit();
 }
