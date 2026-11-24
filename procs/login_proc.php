@@ -34,7 +34,7 @@ if (!preg_match('/^[a-zA-Z0-9]+$/', $nombre_usuario)) {
 
 // Buscamos al usuario y nos traemos su id, el hash de la contraseña, el nombre y el rol
 try {
-    $sql = "SELECT id_usuario, password, nom_real, rol FROM usuarios WHERE username = ?";
+    $sql = "SELECT id_usuario, username, password FROM tbl_usuarios WHERE username = ?";
     $stmt = $conexion->prepare($sql);
     $stmt->execute([$nombre_usuario]);
 } catch (PDOException $e) {
@@ -53,7 +53,6 @@ if ($stmt->rowCount() === 1) {
         // Guardamos el id, y el nombre y el rol para las cabeceras
         $_SESSION['usuario'] = $usuario['id_usuario'];
         $_SESSION['nom_real'] = $usuario['nom_real'];
-        $_SESSION['rol'] = $usuario['rol'];
         header('Location: ../vistas/dashboard.php');
         exit();
     }

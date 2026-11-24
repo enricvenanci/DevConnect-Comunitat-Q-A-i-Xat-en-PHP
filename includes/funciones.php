@@ -58,7 +58,7 @@
     }
 
     function email_existe($conexion, $email) {
-        $sql = "SELECT id_usuarios FROM tbl_usuarios WHERE email = :email";
+        $sql = "SELECT id_usuario FROM tbl_usuarios WHERE email = :email";
         $stmt = $conexion->prepare($sql);
         $stmt->execute(array(':email' => $email));
         return $stmt->fetchColumn() !== false;
