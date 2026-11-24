@@ -52,8 +52,7 @@ $error = obtener_mensaje_error();
             <?php if ($error !== ''): ?>
                 <div class="alerta alerta-error" role="alert"><?php echo escapar($error); ?></div>
             <?php endif; ?>
-            <form action="../procs/pregunta_proc.php" method="POST">
-                <input type="hidden" name="accion" value="<?php echo $editando ? 'editar' : 'crear'; ?>">
+            <form action="<?php echo $editando ? '../procs/editar_pregunta_proc.php' : '../procs/crear_pregunta_proc.php'; ?>" method="POST">
                 <?php if ($editando): ?>
                     <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
                 <?php endif; ?>
