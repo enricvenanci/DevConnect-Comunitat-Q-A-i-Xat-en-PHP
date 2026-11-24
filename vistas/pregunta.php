@@ -13,11 +13,15 @@ if (!$id_pregunta || $id_pregunta < 1) {
 
 $stmt = $conexion->prepare(
     'SELECT p.id_pregunta, p.id_usuario, p.titulo, p.descripcion, p.hora_subida,
-            u.username, u.nombre
+            u.username, u.nombre,
+            (SELECT COUNT(*) FROM tbl_likes_preguntas lp WHERE lp.id_pregunta = p.id_pregunta) AS total_likes,
+            (SELECT COUNT(*) FROM tbl_likes_preguntas lp
+             WHERE lp.id_pregunta = p.id_pregunta AND lp.id_usuario = :id_usuario_like) AS ha_dado_like
      FROM tbl_preguntas p INNER JOIN tbl_usuarios u ON u.id_usuario = p.id_usuario
      WHERE p.id_pregunta = :id_pregunta'
 );
 $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+$stmt->bindValue(':id_usuario_like', (int) $_SESSION['usuario'], PDO::PARAM_INT);
 $stmt->execute();
 $pregunta = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$pregunta) {
@@ -26,12 +30,16 @@ if (!$pregunta) {
 }
 
 $stmt = $conexion->prepare(
-    'SELECT r.contenido, r.hora_subida, u.username, u.nombre
+    'SELECT r.id_respuesta, r.contenido, r.hora_subida, u.username, u.nombre,
+            (SELECT COUNT(*) FROM tbl_likes_respuestas lr WHERE lr.id_respuesta = r.id_respuesta) AS total_likes,
+            (SELECT COUNT(*) FROM tbl_likes_respuestas lr
+             WHERE lr.id_respuesta = r.id_respuesta AND lr.id_usuario = :id_usuario_like) AS ha_dado_like
      FROM tbl_respuestas r INNER JOIN tbl_usuarios u ON u.id_usuario = r.id_usuario
      WHERE r.id_pregunta = :id_pregunta
      ORDER BY r.hora_subida DESC, r.id_respuesta DESC'
 );
 $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+$stmt->bindValue(':id_usuario_like', (int) $_SESSION['usuario'], PDO::PARAM_INT);
 $stmt->execute();
 $respuestas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $error = obtener_mensaje_error();
@@ -68,6 +76,13 @@ $error = obtener_mensaje_error();
             </div>
             <h1><?php echo escapar($pregunta['titulo']); ?></h1>
             <p class="texto-pregunta"><?php echo nl2br(escapar($pregunta['descripcion'])); ?></p>
+            <form class="form-like" action="../procs/like_proc.php" method="POST">
+                <input type="hidden" name="tipo" value="pregunta">
+                <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
+                <button class="boton-like <?php echo (int) $pregunta['ha_dado_like'] === 1 ? 'like-activo' : ''; ?>" type="submit">
+                    &#9829; Me gusta <span><?php echo (int) $pregunta['total_likes']; ?></span>
+                </button>
+            </form>
             <?php if ((int) $pregunta['id_usuario'] === (int) $_SESSION['usuario']): ?>
                 <a class="boton-secundario" href="pregunta_form.php?id=<?php echo (int) $pregunta['id_pregunta']; ?>">Editar pregunta</a>
             <?php endif; ?>
@@ -80,7 +95,7 @@ $error = obtener_mensaje_error();
             <?php else: ?>
                 <div class="lista-respuestas">
                     <?php foreach ($respuestas as $respuesta): ?>
-                        <article class="tarjeta-respuesta">
+                        <article class="tarjeta-respuesta" id="respuesta-<?php echo (int) $respuesta['id_respuesta']; ?>">
                             <div class="pregunta-meta">
                                 <span><strong><?php echo escapar($respuesta['nombre']); ?></strong>
                                     (@<?php echo escapar($respuesta['username']); ?>)</span>
@@ -89,6 +104,13 @@ $error = obtener_mensaje_error();
                                 </time>
                             </div>
                             <p><?php echo nl2br(escapar($respuesta['contenido'])); ?></p>
+                            <form class="form-like" action="../procs/like_proc.php" method="POST">
+                                <input type="hidden" name="tipo" value="respuesta">
+                                <input type="hidden" name="id_respuesta" value="<?php echo (int) $respuesta['id_respuesta']; ?>">
+                                <button class="boton-like <?php echo (int) $respuesta['ha_dado_like'] === 1 ? 'like-activo' : ''; ?>" type="submit">
+                                    &#9829; Me gusta <span><?php echo (int) $respuesta['total_likes']; ?></span>
+                                </button>
+                            </form>
                         </article>
                     <?php endforeach; ?>
                 </div>
