@@ -13,6 +13,7 @@ $accion = $_POST['accion'] ?? '';
 $id_pregunta = filter_var(limpiarDato($_POST['id_pregunta'] ?? ''), FILTER_VALIDATE_INT);
 $id_usuario = (int) $_SESSION['usuario'];
 
+$rutas_adjuntos = array();
 try {
     if ($accion === 'crear' || $accion === 'editar') {
         $titulo = limpiarDato($_POST['titulo'] ?? '');
@@ -77,12 +78,27 @@ try {
             http_response_code(403);
             exit('No tienes permiso para eliminar esta pregunta.');
         }
+        // Guarda las rutas antes de borrar los registros de los adjuntos.
+        $stmt = $conexion->prepare('SELECT ruta_archivo FROM tbl_adjuntos_preguntas WHERE id_pregunta = :id_pregunta');
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
+        $rutas_adjuntos = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $stmt = $conexion->prepare(
+            'SELECT a.ruta_archivo FROM tbl_adjuntos_respuestas a
+             INNER JOIN tbl_respuestas r ON r.id_respuesta = a.id_respuesta
+             WHERE r.id_pregunta = :id_pregunta'
+        );
+        $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+        $stmt->execute();
+        $rutas_adjuntos = array_merge($rutas_adjuntos, $stmt->fetchAll(PDO::FETCH_COLUMN));
+
         $stmt = $conexion->prepare('DELETE FROM tbl_likes_preguntas WHERE id_pregunta = :id_pregunta');
         $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
         $stmt->execute();
         $stmt = $conexion->prepare('DELETE lr FROM tbl_likes_respuestas lr INNER JOIN tbl_respuestas r ON r.id_respuesta = lr.id_respuesta WHERE r.id_pregunta = :id_pregunta');
         $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
         $stmt->execute();
+        // Borra primero los registros de adjuntos para respetar las claves foráneas.
         $stmt = $conexion->prepare('DELETE FROM tbl_adjuntos_respuestas WHERE id_respuesta IN (SELECT id_respuesta FROM tbl_respuestas WHERE id_pregunta = :id_pregunta)');
         $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
         $stmt->execute();
@@ -96,6 +112,14 @@ try {
         $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
         $stmt->execute();
         $conexion->commit();
+        // Después de confirmar los cambios en la base de datos, elimina los archivos físicos.
+        foreach ($rutas_adjuntos as $ruta) {
+            $ruta_fisica = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $ruta);
+            // unlink() borra el archivo del disco si todavía existe.
+            if (is_file($ruta_fisica) && !unlink($ruta_fisica)) {
+                error_log('No se pudo eliminar el archivo adjunto: ' . $ruta_fisica);
+            }
+        }
         header('Location: ../vistas/dashboard.php');
         exit();
     }

@@ -42,6 +42,32 @@ $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
 $stmt->bindValue(':id_usuario_like', (int) $_SESSION['usuario'], PDO::PARAM_INT);
 $stmt->execute();
 $respuestas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Busca los archivos adjuntos a la pregunta.
+$stmt = $conexion->prepare(
+    'SELECT ruta_archivo, nombre_original_archivo, tipo_archivo
+     FROM tbl_adjuntos_preguntas WHERE id_pregunta = :id_pregunta
+     ORDER BY hora_subida, id_adjunto'
+);
+$stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+$stmt->execute();
+$adjuntos_pregunta = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$adjuntos_respuestas = array();
+if (!empty($respuestas)) {
+    // Busca los archivos de las respuestas para mostrarlos junto a cada una.
+    $stmt = $conexion->prepare(
+        'SELECT a.id_respuesta, a.ruta_archivo, a.nombre_original_archivo, a.tipo_archivo
+         FROM tbl_adjuntos_respuestas a
+         INNER JOIN tbl_respuestas r ON r.id_respuesta = a.id_respuesta
+         WHERE r.id_pregunta = :id_pregunta
+         ORDER BY a.hora_subida, a.id_adjunto'
+    );
+    $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+    $stmt->execute();
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $adjunto) {
+        $adjuntos_respuestas[$adjunto['id_respuesta']][] = $adjunto;
+    }
+}
 $error = obtener_mensaje_error();
 ?>
 <!DOCTYPE html>
@@ -76,6 +102,20 @@ $error = obtener_mensaje_error();
             </div>
             <h1><?php echo escapar($pregunta['titulo']); ?></h1>
             <p class="texto-pregunta"><?php echo nl2br(escapar($pregunta['descripcion'])); ?></p>
+            <?php if (!empty($adjuntos_pregunta)): ?>
+                <div class="lista-adjuntos">
+                    <?php foreach ($adjuntos_pregunta as $adjunto): ?>
+                        <!-- Muestra una vista previa para imágenes y un enlace para los demás archivos. -->
+                        <a class="adjunto-archivo" href="../<?php echo escapar($adjunto['ruta_archivo']); ?>" target="_blank" rel="noopener noreferrer">
+                            <?php if (strpos($adjunto['tipo_archivo'], 'image/') === 0): ?>
+                                <img src="../<?php echo escapar($adjunto['ruta_archivo']); ?>" alt="<?php echo escapar($adjunto['nombre_original_archivo']); ?>">
+                            <?php else: ?>
+                                <span><?php echo escapar($adjunto['nombre_original_archivo']); ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <form class="form-like" action="../procs/like_proc.php" method="POST">
                 <input type="hidden" name="tipo" value="pregunta">
                 <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
@@ -104,6 +144,20 @@ $error = obtener_mensaje_error();
                                 </time>
                             </div>
                             <p><?php echo nl2br(escapar($respuesta['contenido'])); ?></p>
+                            <?php if (!empty($adjuntos_respuestas[$respuesta['id_respuesta']])): ?>
+                                <div class="lista-adjuntos">
+                                    <?php foreach ($adjuntos_respuestas[$respuesta['id_respuesta']] as $adjunto): ?>
+                                        <!-- Muestra una vista previa para imágenes y un enlace para los demás archivos. -->
+                                        <a class="adjunto-archivo" href="../<?php echo escapar($adjunto['ruta_archivo']); ?>" target="_blank" rel="noopener noreferrer">
+                                            <?php if (strpos($adjunto['tipo_archivo'], 'image/') === 0): ?>
+                                                <img src="../<?php echo escapar($adjunto['ruta_archivo']); ?>" alt="<?php echo escapar($adjunto['nombre_original_archivo']); ?>">
+                                            <?php else: ?>
+                                                <span><?php echo escapar($adjunto['nombre_original_archivo']); ?></span>
+                                            <?php endif; ?>
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
                             <form class="form-like" action="../procs/like_proc.php" method="POST">
                                 <input type="hidden" name="tipo" value="respuesta">
                                 <input type="hidden" name="id_respuesta" value="<?php echo (int) $respuesta['id_respuesta']; ?>">
@@ -119,11 +173,17 @@ $error = obtener_mensaje_error();
 
         <section class="panel-formulario">
             <h2>Tu respuesta</h2>
-            <form action="../procs/respuesta_proc.php" method="POST">
+            <!-- multipart/form-data permite enviar archivos junto con los campos del formulario. -->
+            <form action="../procs/respuesta_proc.php" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
                 <div class="campo">
                     <label for="contenido">Escribe una respuesta (máximo 500 caracteres)</label>
                     <textarea id="contenido" name="contenido" maxlength="500" rows="5" required></textarea>
+                </div>
+                <div class="campo">
+                    <!-- Este campo permite elegir un archivo para adjuntarlo a la respuesta. -->
+                    <label for="archivo-respuesta">Adjuntar una imagen o PDF (máximo 2 MB)</label>
+                    <input type="file" id="archivo-respuesta" name="archivo" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf">
                 </div>
                 <button class="boton-principal boton-ajustado" type="submit">Publicar respuesta</button>
             </form>

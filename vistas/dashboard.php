@@ -179,6 +179,17 @@ $error = obtener_mensaje_error();
             <?php else: ?>
                 <section class="lista-preguntas" aria-label="Listado de preguntas">
                     <?php foreach ($preguntas as $pregunta): ?>
+                        <?php
+                        // Busca los archivos adjuntos a esta pregunta.
+                        $stmtAdjuntos = $conexion->prepare(
+                            'SELECT ruta_archivo, nombre_original_archivo, tipo_archivo
+                             FROM tbl_adjuntos_preguntas
+                             WHERE id_pregunta = :id_pregunta
+                             ORDER BY id_adjunto'
+                        );
+                        $stmtAdjuntos->execute(array(':id_pregunta' => $pregunta['id_pregunta']));
+                        $adjuntosPregunta = $stmtAdjuntos->fetchAll(PDO::FETCH_ASSOC);
+                        ?>
                         <article class="tarjeta-pregunta">
                             <div class="pregunta-meta">
                                 <span>Por <strong><?php echo escapar($pregunta['nombre']); ?></strong>
@@ -189,6 +200,21 @@ $error = obtener_mensaje_error();
                             </div>
                             <h2><a href="pregunta.php?id=<?php echo (int) $pregunta['id_pregunta']; ?>"><?php echo escapar($pregunta['titulo']); ?></a></h2>
                             <p class="texto-pregunta"><?php echo nl2br(escapar($pregunta['descripcion'])); ?></p>
+                            <?php if (!empty($adjuntosPregunta)): ?>
+                                <!-- Muestra imágenes como vista previa y el resto como enlaces. -->
+                                <div class="lista-adjuntos">
+                                    <?php foreach ($adjuntosPregunta as $adjunto): ?>
+                                        <a class="adjunto-archivo" href="../<?php echo escapar($adjunto['ruta_archivo']); ?>" target="_blank" rel="noopener noreferrer">
+                                            <?php if (strpos($adjunto['tipo_archivo'], 'image/') === 0): ?>
+                                                <img src="../<?php echo escapar($adjunto['ruta_archivo']); ?>"
+                                                     alt="<?php echo escapar($adjunto['nombre_original_archivo']); ?>">
+                                            <?php else: ?>
+                                                <span><?php echo escapar($adjunto['nombre_original_archivo']); ?></span>
+                                            <?php endif; ?>
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
                             <div class="pregunta-pie">
                                 <a href="pregunta.php?id=<?php echo (int) $pregunta['id_pregunta']; ?>">
                                     Ver pregunta y <?php echo (int) $pregunta['total_respuestas']; ?>
