@@ -87,9 +87,12 @@ $error = obtener_mensaje_error();
     <header class="barra-superior">
         <a class="marca marca-foro" href="dashboard.php"><span class="marca-icono">D</span>DevConnect</a>
         <div class="usuario-activo">Conectado como <strong><?php echo escapar($_SESSION['nom_real']); ?></strong></div>
-        <form action="../procs/logout_proc.php" method="POST">
-            <button class="boton-secundario" type="submit">Cerrar sesión</button>
-        </form>
+        <nav class="barra-acciones" aria-label="Cuenta">
+            <a class="boton-secundario" href="editar_perfil.php">Editar perfil</a>
+            <form action="../procs/logout_proc.php" method="POST">
+                <button class="boton-secundario" type="submit">Cerrar sesión</button>
+            </form>
+        </nav>
     </header>
 
     <main class="foro-contenedor">
@@ -132,6 +135,7 @@ $error = obtener_mensaje_error();
                                         <strong><?php echo escapar($usuarioEncontrado['nombre']); ?></strong>
                                         <span>@<?php echo escapar($usuarioEncontrado['username']); ?></span>
                                         <form action="perfil.php" method="POST">
+                                            <input type="hidden" name="username" value="<?php echo escapar($usuarioEncontrado['username']); ?>">
                                             <button class="boton-secundario" type="submit">Ver perfil</button>
                                         </form>                                    
                                     </div>

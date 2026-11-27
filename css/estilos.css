@@ -302,6 +302,17 @@ body {
     color: #fff;
 }
 
+.barra-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.barra-acciones form {
+    margin: 0;
+}
+
 .boton-secundario {
     display: inline-flex;
     align-items: center;
@@ -773,6 +784,156 @@ body {
     object-fit: contain;
 }
 
+.perfil-contenedor {
+    max-width: 860px;
+}
+
+.perfil-resumen {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 32px;
+}
+
+.perfil-foto {
+    display: block;
+    flex: 0 0 132px;
+    width: 132px;
+    height: 132px;
+    border: 4px solid #e6f1f7;
+    border-radius: 50%;
+    background: #dfeef7;
+    color: #0b578f;
+    object-fit: cover;
+}
+
+.perfil-foto-vacia {
+    display: grid;
+    place-items: center;
+    font-size: 48px;
+    font-weight: 800;
+}
+
+.perfil-datos {
+    min-width: 0;
+}
+
+.perfil-datos .auth-etiqueta {
+    margin-bottom: 4px;
+}
+
+.perfil-datos h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 38px);
+}
+
+.perfil-username {
+    margin: 4px 0 20px;
+    color: var(--color-muted);
+}
+
+.perfil-datos h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+}
+
+.perfil-descripcion {
+    margin: 0;
+    color: #33434d;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.perfil-preguntas {
+    margin-top: 32px;
+}
+
+.perfil-preguntas-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.perfil-preguntas-cabecera h2 {
+    margin: 0;
+    font-size: 23px;
+}
+
+.perfil-pregunta {
+    padding: 22px 24px;
+}
+
+.perfil-pregunta h3 {
+    margin: 12px 0 8px;
+    font-size: 20px;
+}
+
+.perfil-pregunta h3 a {
+    color: #12384f;
+    text-decoration: none;
+}
+
+.perfil-pregunta h3 a:hover {
+    text-decoration: underline;
+}
+
+.formulario-perfil {
+    max-width: 720px;
+}
+
+.formulario-perfil .panel-formulario {
+    padding: 32px;
+}
+
+.formulario-perfil h1 {
+    margin: 0 0 8px;
+}
+
+.formulario-perfil form {
+    margin-top: 24px;
+}
+
+.formulario-perfil textarea {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--color-borde);
+    border-radius: 8px;
+    background: #fbfdfe;
+    color: var(--color-texto);
+    padding: 12px 14px;
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.formulario-perfil input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--color-borde);
+    border-radius: 8px;
+    background: #fbfdfe;
+    color: #33434d;
+    font: inherit;
+}
+
+.formulario-perfil input:focus,
+.formulario-perfil textarea:focus {
+    border-color: var(--color-primario);
+    outline: 3px solid rgba(19, 115, 184, 0.12);
+}
+
+.perfil-foto-edicion {
+    margin: 24px 0 0;
+}
+
+.perfil-form-acciones {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 @media (max-width: 650px) {
     .barra-superior {
         flex-wrap: wrap;
@@ -783,6 +944,11 @@ body {
     .usuario-activo {
         order: 3;
         width: 100%;
+    }
+
+    .barra-acciones {
+        flex-wrap: wrap;
+        justify-content: center;
     }
 
     .foro-contenedor {
@@ -804,5 +970,23 @@ body {
     .tarjeta-pregunta,
     .panel-formulario {
         padding: 20px;
+    }
+
+    .perfil-resumen {
+        align-items: center;
+        flex-direction: column;
+        padding: 24px;
+        text-align: center;
+    }
+
+    .perfil-foto {
+        flex-basis: 112px;
+        width: 112px;
+        height: 112px;
+    }
+
+    .perfil-form-acciones {
+        align-items: stretch;
+        flex-direction: column;
     }
 }
