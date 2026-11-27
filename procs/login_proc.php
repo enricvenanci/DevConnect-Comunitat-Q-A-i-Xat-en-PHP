@@ -36,7 +36,8 @@ if (!preg_match('/^[a-zA-Z0-9_]{3,50}$/', $nombre_usuario)) {
 try {
     $sql = "SELECT id_usuario, password, nombre FROM tbl_usuarios WHERE username = :username";
     $stmt = $conexion->prepare($sql);
-    $stmt->execute(array(':username' => $nombre_usuario));
+    $stmt->bindParam(':username', $nombre_usuario, PDO::PARAM_STR);
+    $stmt->execute();
 } catch (PDOException $e) {
     $_SESSION['error'] = 'No se ha podido iniciar sesión. Inténtalo de nuevo más tarde.';
     header('Location: ../vistas/login.php');

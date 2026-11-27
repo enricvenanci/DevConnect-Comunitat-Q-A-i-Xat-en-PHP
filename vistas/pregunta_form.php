@@ -14,10 +14,10 @@ if ($editando) {
         'SELECT id_pregunta, titulo, descripcion FROM tbl_preguntas
          WHERE id_pregunta = :id_pregunta AND id_usuario = :id_usuario'
     );
-    $stmt->execute(array(
-        ':id_pregunta' => $id_pregunta,
-        ':id_usuario' => $_SESSION['usuario']
-    ));
+    $id_usuario = (int) $_SESSION['usuario'];
+    $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
+    $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+    $stmt->execute();
     $pregunta = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$pregunta) {
         http_response_code(404);
@@ -39,9 +39,12 @@ $error = obtener_mensaje_error();
     <header class="barra-superior">
         <a class="marca marca-foro" href="dashboard.php"><span class="marca-icono">D</span>DevConnect</a>
         <div class="usuario-activo">Conectado como <strong><?php echo escapar($_SESSION['nom_real']); ?></strong></div>
-        <form action="../procs/logout_proc.php" method="POST">
-            <button class="boton-secundario" type="submit">Cerrar sesión</button>
-        </form>
+        <nav class="barra-acciones" aria-label="Cuenta">
+            <a class="boton-secundario" href="editar_perfil.php">Editar perfil</a>
+            <form action="../procs/logout_proc.php" method="POST">
+                <button class="boton-secundario" type="submit">Cerrar sesión</button>
+            </form>
+        </nav>
     </header>
     <main class="foro-contenedor formulario-pregunta">
         <a class="volver" href="dashboard.php">&larr; Volver a preguntas</a>
@@ -52,8 +55,8 @@ $error = obtener_mensaje_error();
             <?php if ($error !== ''): ?>
                 <div class="alerta alerta-error" role="alert"><?php echo escapar($error); ?></div>
             <?php endif; ?>
-            <form action="../procs/pregunta_proc.php" method="POST">
-                <input type="hidden" name="accion" value="<?php echo $editando ? 'editar' : 'crear'; ?>">
+            <!-- multipart/form-data permite enviar archivos junto con los campos del formulario. -->
+            <form action="<?php echo $editando ? '../procs/editar_pregunta_proc.php' : '../procs/crear_pregunta_proc.php'; ?>" method="POST" enctype="multipart/form-data">
                 <?php if ($editando): ?>
                     <input type="hidden" name="id_pregunta" value="<?php echo (int) $pregunta['id_pregunta']; ?>">
                 <?php endif; ?>
@@ -65,6 +68,12 @@ $error = obtener_mensaje_error();
                 <div class="campo">
                     <label for="descripcion">Descripción</label>
                     <textarea id="descripcion" name="descripcion" rows="8" maxlength="10000" required><?php echo escapar($pregunta['descripcion']); ?></textarea>
+                </div>
+                <div class="campo">
+                    <!-- Este campo permite elegir un archivo para adjuntarlo a la pregunta. -->
+                    <label for="archivo">Adjuntar una imagen o PDF (máximo 2 MB)</label>
+                    <input type="file" id="archivo" name="archivo" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf">
+                    <p class="texto-secundario">Se permiten imágenes JPG, PNG, GIF, WEBP y documentos PDF. Puedes añadir otro archivo al editar; los existentes se conservan.</p>
                 </div>
                 <button class="boton-principal boton-ajustado" type="submit">
                     <?php echo $editando ? 'Guardar cambios' : 'Publicar pregunta'; ?>
