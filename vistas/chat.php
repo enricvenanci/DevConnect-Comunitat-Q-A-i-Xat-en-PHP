@@ -96,6 +96,7 @@ $messageError = $chatData['messageError'];
                 <section class="panel-formulario">
                     <h2>Enviar mensaje</h2>
                     <form id="form_message" action="../procs/mensajes.php" method="post">
+                        <input type="hidden" name="chat_location" value="root">
                         <input type="hidden" name="receiver_id" value="<?php echo (int) $selectedFriend['id_users']; ?>">
                         <div class="campo">
                             <label for="message-content">Escribe un mensaje (máximo 500 caracteres)</label>

@@ -1,10 +1,10 @@
 <?php
 session_start();
 
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('login.php');
 
-require_once '../bd/conexion.php';
+require_once __DIR__ . '/../bd/conexion.php';
 
 $stmt = $conexion->prepare(
     'SELECT username, nombre, descripcion, foto_perfil_ruta

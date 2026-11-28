@@ -1,8 +1,23 @@
 <?php
 session_start();
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('login.php');
-require_once '../bd/conexion.php';
+require_once __DIR__ . '/../bd/conexion.php';
+
+$userId = (int) $_SESSION['usuario'];
+$pendingRequestsStatement = $conexion->prepare(
+    'SELECT requests.id_solicitud, users.username
+     FROM tbl_solicitudes AS requests
+     INNER JOIN tbl_usuarios AS users ON users.id_usuario = requests.id_emisor
+     WHERE requests.id_receptor = :id_receptor
+       AND requests.status = :status
+     ORDER BY requests.hora_subida DESC'
+);
+$pendingRequestsStatement->execute([
+    ':id_receptor' => $userId,
+    ':status' => 'pendiente'
+]);
+$pendingRequests = $pendingRequestsStatement->fetchAll(PDO::FETCH_ASSOC);
 
 // Cogemos lo que escribe el usuario en el buscador por GET (si no viene nada, lo dejamos vacío)
 $buscar = $_GET['buscar'] ?? '';
@@ -68,11 +83,13 @@ if ($buscar !== '') {
             INNER JOIN tbl_usuarios u ON u.id_usuario = p.id_usuario
             ORDER BY p.hora_subida DESC';
     $stmt = $conexion->prepare($sql);
-    $stmt->bindValue(':id_usuario', (int) $_SESSION['usuario'], PDO::PARAM_INT);
+    $stmt->bindValue(':id_usuario', $userId, PDO::PARAM_INT);
     $stmt->execute();
     $preguntas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 $error = obtener_mensaje_error();
+$mensaje = $_SESSION['mensaje'] ?? '';
+unset($_SESSION['mensaje']);
 
 ?>
 <!DOCTYPE html>
@@ -88,6 +105,7 @@ $error = obtener_mensaje_error();
         <a class="marca marca-foro" href="dashboard.php"><span class="marca-icono">D</span>DevConnect</a>
         <div class="usuario-activo">Conectado como <strong><?php echo escapar($_SESSION['nom_real']); ?></strong></div>
         <nav class="barra-acciones" aria-label="Cuenta">
+            <a class="boton-secundario" href="chat.php">Ir a chats</a>
             <a class="boton-secundario" href="editar_perfil.php">Editar perfil</a>
             <form action="../procs/logout_proc.php" method="POST">
                 <button class="boton-secundario" type="submit">Cerrar sesión</button>
@@ -96,6 +114,33 @@ $error = obtener_mensaje_error();
     </header>
 
     <main class="foro-contenedor">
+        <?php if ($error !== ''): ?>
+            <div class="alerta alerta-error" role="alert"><?php echo escapar($error); ?></div>
+        <?php endif; ?>
+        <?php if ($mensaje !== ''): ?>
+            <div class="alerta alerta-exito" role="status"><?php echo escapar($mensaje); ?></div>
+        <?php endif; ?>
+
+        <aside class="tarjeta-pregunta" aria-label="Solicitudes de amistad">
+            <h2>Solicitudes de amistad <span class="contador"><?php echo count($pendingRequests); ?></span></h2>
+            <?php if (empty($pendingRequests)): ?>
+                <p class="texto-secundario">No tienes solicitudes pendientes.</p>
+            <?php else: ?>
+                <div class="resultados-busqueda">
+                    <?php foreach ($pendingRequests as $request): ?>
+                        <div class="usuario-encontrado">
+                            <strong>@<?php echo escapar($request['username']); ?></strong>
+                            <form class="barra-acciones" action="../procs/solicitud_proc.php" method="post">
+                                <input type="hidden" name="id_solicitud" value="<?php echo (int) $request['id_solicitud']; ?>">
+                                <button class="boton-secundario" type="submit" name="action" value="aceptar">Aceptar</button>
+                                <button class="boton-secundario" type="submit" name="action" value="rechazar">Rechazar</button>
+                            </form>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </aside>
+
         <!-- Buscador arriba centrado que envía la búsqueda por GET a esta misma página -->
         <section class="buscador-superior" aria-label="Buscador">
             <form id="buscador" action="dashboard.php" method="GET">
@@ -113,10 +158,6 @@ $error = obtener_mensaje_error();
                 <?php endif; ?>
             </form>
         </section>
-
-        <?php if ($error !== ''): ?>
-            <div class="alerta alerta-error" role="alert"><?php echo escapar($error); ?></div>
-        <?php endif; ?>
 
         <!-- Si se ha buscado algo, solo mostramos los resultados: primero usuarios y luego títulos de preguntas -->
         <?php if ($buscar !== ''): ?>

@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('../vistas/login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit('Solicitud no válida.');
 }
 
-require_once '../bd/conexion.php';
+require_once __DIR__ . '/../bd/conexion.php';
 
 $ruta_archivo_guardado = ''; // Ruta física para borrar el archivo si falla la base de datos.
 try {

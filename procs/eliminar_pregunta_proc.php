@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('../vistas/login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit('Solicitud no válida.');
 }
 
-require_once '../bd/conexion.php';
+require_once __DIR__ . '/../bd/conexion.php';
 $accion = $_POST['accion'] ?? '';
 $id_pregunta = filter_var(limpiarDato($_POST['id_pregunta'] ?? ''), FILTER_VALIDATE_INT);
 $id_usuario = (int) $_SESSION['usuario'];
