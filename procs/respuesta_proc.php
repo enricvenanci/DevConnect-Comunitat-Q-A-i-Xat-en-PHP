@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('../vistas/login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -16,7 +16,7 @@ if (!$id_pregunta || $id_pregunta < 1 || $contenido === '' || mb_strlen($conteni
     exit();
 }
 
-require_once '../bd/conexion.php';
+require_once __DIR__ . '/../bd/conexion.php';
 $ruta_archivo_guardado = ''; // Ruta física para borrar el archivo si falla la base de datos.
 try {
     $stmt = $conexion->prepare('SELECT id_pregunta FROM tbl_preguntas WHERE id_pregunta = :id_pregunta');

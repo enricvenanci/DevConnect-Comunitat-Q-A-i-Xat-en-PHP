@@ -2,8 +2,8 @@
 
 session_start();
 
-require_once '../bd/conexion.php';
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../bd/conexion.php';
+require_once __DIR__ . '/../includes/funciones.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../vistas/register.php');
@@ -68,4 +68,4 @@ $_SESSION['form_username'] = $username;
 $_SESSION['form_nombre'] = $nombre;
 $_SESSION['form_email'] = $email;
 
-require '../vistas/register.php';
+require __DIR__ . '/../vistas/register.php';

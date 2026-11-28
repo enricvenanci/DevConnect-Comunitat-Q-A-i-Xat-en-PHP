@@ -10,8 +10,8 @@ if (!isset($_POST['username']) || !isset($_POST['contrasena'])) {
     exit();
 }
 
-require_once '../bd/conexion.php';
-require_once '../includes/funciones.php';
+require_once __DIR__ . '/../bd/conexion.php';
+require_once __DIR__ . '/../includes/funciones.php';
 
 $nombre_usuario = limpiarDato($_POST['username']);
 // La contraseña no pasa por limpiarDato: si la modificamos,
