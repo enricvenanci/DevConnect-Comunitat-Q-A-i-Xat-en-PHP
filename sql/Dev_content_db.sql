@@ -15,14 +15,15 @@ CREATE TABLE tbl_usuarios (
 
 CREATE TABLE tbl_solicitudes (
     id_solicitud INT AUTO_INCREMENT PRIMARY KEY,
-    id_emisor INT NOT NULL UNIQUE,
-    id_receptor INT NOT NULL UNIQUE,
+    id_emisor INT NOT NULL,
+    id_receptor INT NOT NULL,
     status ENUM('pendiente', 'aceptada', 'rechazada') NOT NULL DEFAULT 'pendiente',
     hora_subida TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_emisor) REFERENCES tbl_usuarios(id_usuario) ,
+    FOREIGN KEY (id_emisor) REFERENCES tbl_usuarios(id_usuario),
     FOREIGN KEY (id_receptor) REFERENCES tbl_usuarios(id_usuario),
     CHECK (id_emisor <> id_receptor),
-    UNIQUE(id_emisor, id_receptor)
+    UNIQUE(id_emisor, id_receptor),
+    INDEX idx_solicitudes_receptor (id_receptor)
 ) ENGINE=InnoDB;
 
 

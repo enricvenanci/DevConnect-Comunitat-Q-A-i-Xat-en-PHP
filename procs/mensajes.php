@@ -39,9 +39,6 @@ $friendsStatement->execute();
 $friends = $friendsStatement->fetchAll(PDO::FETCH_ASSOC);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $chatLocation = ($_POST['chat_location'] ?? '') === 'root'
-        ? '../chat.php'
-        : '../vistas/chat.php';
     $receiverId = filter_var($_POST['receiver_id'] ?? null, FILTER_VALIDATE_INT);
     if ($receiverId === false || $receiverId === null) {
         http_response_code(400);
@@ -63,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $content = $_POST['content'] ?? '';
     $content = is_string($content) ? trim($content) : '';
     if ($content === '' || mb_strlen($content, 'UTF-8') > 500) {
-        header('Location: ' . $chatLocation . '?friend=' . $receiverId . '&error=invalid');
+        header('Location: ../vistas/chat.php?friend=' . $receiverId . '&error=invalid');
         exit;
     }
 
@@ -77,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ':content' => $content
     ]);
 
-    header('Location: ' . $chatLocation . '?friend=' . $receiverId);
+    header('Location: ../vistas/chat.php?friend=' . $receiverId);
     exit;
 }
 
