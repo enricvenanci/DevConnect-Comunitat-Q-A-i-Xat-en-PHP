@@ -29,6 +29,7 @@ if (!$perfil) {
     http_response_code(404);
     exit('El usuario que buscas no existe.');
 }
+$esMiPerfil = (int) $perfil['id_usuario'] === $id_usuario_sesion;
 
 $preguntasStmt = $conexion->prepare(
     'SELECT id_pregunta, titulo, descripcion, hora_subida
@@ -53,7 +54,9 @@ $preguntas = $preguntasStmt->fetchAll(PDO::FETCH_ASSOC);
         <div class="usuario-activo">Conectado como <strong><?php echo escapar($nombre_sesion); ?></strong></div>
         <nav class="barra-acciones" aria-label="Cuenta">
             <a class="boton-secundario" href="dashboard.php">Inicio</a>
-            <a class="boton-secundario" href="editar_perfil.php">Editar perfil</a>
+            <?php if ($esMiPerfil): ?>
+                <a class="boton-secundario" href="editar_perfil.php">Editar perfil</a>
+            <?php endif; ?>
             <form action="../procs/logout_proc.php" method="POST">
                 <button class="boton-secundario" type="submit">Cerrar sesión</button>
             </form>
