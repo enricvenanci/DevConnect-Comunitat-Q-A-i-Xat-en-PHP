@@ -30,6 +30,41 @@ if (!$perfil) {
     exit('El usuario que buscas no existe.');
 }
 $esMiPerfil = (int) $perfil['id_usuario'] === $id_usuario_sesion;
+$estadoSolicitud = '';
+
+if (!$esMiPerfil) {
+    $solicitudesStmt = $conexion->prepare(
+        'SELECT id_emisor, id_receptor, status
+         FROM tbl_solicitudes
+         WHERE (id_emisor = :id_emisor AND id_receptor = :id_receptor)
+            OR (id_emisor = :id_receptor_inverso AND id_receptor = :id_emisor_inverso)'
+    );
+    $solicitudesStmt->execute([
+        ':id_emisor' => $id_usuario_sesion,
+        ':id_receptor' => (int) $perfil['id_usuario'],
+        ':id_receptor_inverso' => (int) $perfil['id_usuario'],
+        ':id_emisor_inverso' => $id_usuario_sesion
+    ]);
+
+    foreach ($solicitudesStmt->fetchAll(PDO::FETCH_ASSOC) as $solicitud) {
+        if ($solicitud['status'] === 'aceptada') {
+            $estadoSolicitud = 'aceptada';
+            break;
+        }
+        if ($solicitud['status'] === 'pendiente') {
+            $estadoSolicitud = (int) $solicitud['id_emisor'] === $id_usuario_sesion
+                ? 'pendiente_enviada'
+                : 'pendiente_recibida';
+            if ($estadoSolicitud === 'pendiente_recibida') {
+                break;
+            }
+        }
+    }
+}
+
+$error = obtener_mensaje_error();
+$mensaje = $_SESSION['mensaje'] ?? '';
+unset($_SESSION['mensaje']);
 
 $preguntasStmt = $conexion->prepare(
     'SELECT id_pregunta, titulo, descripcion, hora_subida
@@ -79,6 +114,26 @@ $preguntas = $preguntasStmt->fetchAll(PDO::FETCH_ASSOC);
                 <span class="auth-etiqueta">Perfil de usuario</span>
                 <h1><?php echo escapar($perfil['nombre']); ?></h1>
                 <p class="perfil-username">@<?php echo escapar($perfil['username']); ?></p>
+                <?php if ($error !== ''): ?>
+                    <div class="alerta alerta-error" role="alert"><?php echo escapar($error); ?></div>
+                <?php endif; ?>
+                <?php if ($mensaje !== ''): ?>
+                    <div class="alerta alerta-exito" role="status"><?php echo escapar($mensaje); ?></div>
+                <?php endif; ?>
+                <?php if (!$esMiPerfil): ?>
+                    <?php if ($estadoSolicitud === ''): ?>
+                        <form action="../procs/enviar_solicitud_proc.php" method="post">
+                            <input type="hidden" name="id_receptor" value="<?php echo (int) $perfil['id_usuario']; ?>">
+                            <button class="boton-secundario" type="submit">Enviar solicitud de amistad</button>
+                        </form>
+                    <?php elseif ($estadoSolicitud === 'pendiente_enviada'): ?>
+                        <p class="texto-secundario" role="status">Solicitud de amistad pendiente.</p>
+                    <?php elseif ($estadoSolicitud === 'pendiente_recibida'): ?>
+                        <p class="texto-secundario" role="status">Este usuario te ha enviado una solicitud de amistad.</p>
+                    <?php else: ?>
+                        <p class="texto-secundario" role="status">Ya sois amigos.</p>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <h2>Sobre mí</h2>
                 <p class="perfil-descripcion">
                     <?php if (!empty($perfil['descripcion'])): ?>
