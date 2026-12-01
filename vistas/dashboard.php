@@ -290,5 +290,6 @@ unset($_SESSION['mensaje']);
             <?php endif; ?>
         <?php endif; ?>
     </main>
+    <script src="../js/validaciones.js"></script>
 </body>
 </html>

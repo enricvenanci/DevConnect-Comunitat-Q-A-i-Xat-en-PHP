@@ -4,7 +4,6 @@ require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('../vistas/login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(400);
     exit('Solicitud no valida.');
 }
 
@@ -12,6 +11,8 @@ require_once __DIR__ . '/../bd/conexion.php';
 
 $tipo = $_POST['tipo'] ?? '';
 $origen = $_POST['origen'] ?? '';
+// El formulario añade "ajax=1" cuando el like se envía sin recargar la página.
+$es_ajax = isset($_POST['ajax']) && $_POST['ajax'] === '1';
 $id_usuario = (int) $_SESSION['usuario'];
 $id_pregunta = filter_var(limpiarDato($_POST['id_pregunta'] ?? ''), FILTER_VALIDATE_INT);
 $id_respuesta = filter_var(limpiarDato($_POST['id_respuesta'] ?? ''), FILTER_VALIDATE_INT);
@@ -19,7 +20,9 @@ $id_respuesta = filter_var(limpiarDato($_POST['id_respuesta'] ?? ''), FILTER_VAL
 try {
     if ($tipo === 'pregunta') {
         if (!$id_pregunta || $id_pregunta < 1) {
-            http_response_code(400);
+            if ($es_ajax) {
+                exit('ERROR|Pregunta no valida.');
+            }
             exit('Pregunta no valida.');
         }
 
@@ -28,7 +31,9 @@ try {
         );
         $stmt->execute(array(':id_pregunta' => $id_pregunta));
         if (!$stmt->fetchColumn()) {
-            http_response_code(404);
+            if ($es_ajax) {
+                exit('ERROR|Pregunta no encontrada.');
+            }
             exit('Pregunta no encontrada.');
         }
 
@@ -41,6 +46,7 @@ try {
             ':id_pregunta' => $id_pregunta
         ));
 
+        // Si no había like para borrar, el usuario todavía no había dado like y lo añadimos.
         if ($stmt->rowCount() === 0) {
             $stmt = $conexion->prepare(
                 'INSERT INTO tbl_likes_preguntas (id_usuario, id_pregunta)
@@ -52,6 +58,26 @@ try {
             ));
         }
 
+        if ($es_ajax) {
+            // Consultamos el contador y si el usuario sigue teniendo like.
+            $stmt = $conexion->prepare(
+                'SELECT
+                    (SELECT COUNT(*) FROM tbl_likes_preguntas WHERE id_pregunta = :id_pregunta) AS total_likes,
+                    (SELECT COUNT(*) FROM tbl_likes_preguntas
+                     WHERE id_pregunta = :id_pregunta_usuario AND id_usuario = :id_usuario) AS ha_dado_like'
+            );
+            $stmt->execute(array(
+                ':id_pregunta' => $id_pregunta,
+                ':id_pregunta_usuario' => $id_pregunta,
+                ':id_usuario' => $id_usuario
+            ));
+            $estado = $stmt->fetch(PDO::FETCH_ASSOC);
+            // Enviamos "1|contador" si tiene like o "0|contador" si lo quitó.
+            echo ((int) $estado['ha_dado_like'] === 1 ? '1' : '0') . '|' . (int) $estado['total_likes'];
+            exit();
+        }
+
+        // Si el envío no es AJAX, volvemos a la página como en un formulario normal.
         if ($origen === 'dashboard') {
             header('Location: ../vistas/dashboard.php');
         } else {
@@ -62,7 +88,9 @@ try {
 
     if ($tipo === 'respuesta') {
         if (!$id_respuesta || $id_respuesta < 1) {
-            http_response_code(400);
+            if ($es_ajax) {
+                exit('ERROR|Respuesta no valida.');
+            }
             exit('Respuesta no valida.');
         }
 
@@ -73,7 +101,9 @@ try {
         $stmt->execute(array(':id_respuesta' => $id_respuesta));
         $id_pregunta_respuesta = $stmt->fetchColumn();
         if (!$id_pregunta_respuesta) {
-            http_response_code(404);
+            if ($es_ajax) {
+                exit('ERROR|Respuesta no encontrada.');
+            }
             exit('Respuesta no encontrada.');
         }
 
@@ -86,6 +116,7 @@ try {
             ':id_respuesta' => $id_respuesta
         ));
 
+        // Si no había like para borrar, el usuario todavía no había dado like y lo añadimos.
         if ($stmt->rowCount() === 0) {
             $stmt = $conexion->prepare(
                 'INSERT INTO tbl_likes_respuestas (id_usuario, id_respuesta)
@@ -97,14 +128,39 @@ try {
             ));
         }
 
+        if ($es_ajax) {
+            // Consultamos el contador y si el usuario sigue teniendo like.
+            $stmt = $conexion->prepare(
+                'SELECT
+                    (SELECT COUNT(*) FROM tbl_likes_respuestas WHERE id_respuesta = :id_respuesta) AS total_likes,
+                    (SELECT COUNT(*) FROM tbl_likes_respuestas
+                     WHERE id_respuesta = :id_respuesta_usuario AND id_usuario = :id_usuario) AS ha_dado_like'
+            );
+            $stmt->execute(array(
+                ':id_respuesta' => $id_respuesta,
+                ':id_respuesta_usuario' => $id_respuesta,
+                ':id_usuario' => $id_usuario
+            ));
+            $estado = $stmt->fetch(PDO::FETCH_ASSOC);
+            // Enviamos "1|contador" si tiene like o "0|contador" si lo quitó.
+            echo ((int) $estado['ha_dado_like'] === 1 ? '1' : '0') . '|' . (int) $estado['total_likes'];
+            exit();
+        }
+
+        // Sin AJAX, recargamos la pregunta y volvemos a la respuesta correspondiente.
         header('Location: ../vistas/pregunta.php?id=' . (int) $id_pregunta_respuesta . '#respuesta-' . (int) $id_respuesta);
         exit();
     }
 } catch (PDOException $e) {
+    if ($es_ajax) {
+        exit('ERROR|No se pudo actualizar el me gusta.');
+    }
     $_SESSION['error'] = 'No se pudo actualizar el me gusta.';
     header('Location: ../vistas/dashboard.php');
     exit();
 }
 
-http_response_code(400);
+if ($es_ajax) {
+    exit('ERROR|Accion no valida.');
+}
 exit('Accion no valida.');

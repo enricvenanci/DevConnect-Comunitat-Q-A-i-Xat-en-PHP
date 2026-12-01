@@ -199,3 +199,63 @@ if (document.getElementById("formularioRegistro")) {
     // Validar antes de enviar el formulario
     document.getElementById("formularioRegistro").onsubmit = validarFormularioRegistro;
 }
+
+/* LIKES */
+
+document.querySelectorAll(".form-like").forEach(function (formulario) {
+    formulario.addEventListener("submit", function (evento) {
+        // Evitamos el envío normal del formulario para no recargar la página.
+        evento.preventDefault();
+
+        var boton = formulario.querySelector(".boton-like");
+        var contador = boton.querySelector("span");
+        var mensaje = formulario.querySelector(".like-error");
+        // Creamos un espacio para mostrar errores si falla la petición.
+        if (!mensaje) {
+            mensaje = document.createElement("span");
+            mensaje.className = "like-error";
+            mensaje.setAttribute("role", "alert");
+            formulario.appendChild(mensaje);
+        }
+
+        // Desactivamos el botón para evitar varios envíos seguidos.
+        boton.disabled = true;
+        mensaje.textContent = "";
+
+        // Enviamos los datos del formulario e indicamos a PHP que no recargue la página.
+        var datosFormulario = new FormData(formulario);
+        datosFormulario.append("ajax", "1");
+
+        fetch(formulario.action, {
+            method: "POST",
+            body: datosFormulario
+        })
+            .then(function (respuesta) {
+                return respuesta.text();
+            })
+            .then(function (resultado) {
+                // PHP devuelve un mensaje que empieza por ERROR| si no pudo guardar el like.
+                if (resultado.indexOf("ERROR|") === 0) {
+                    throw new Error(resultado.substring(6));
+                }
+
+                // La respuesta correcta tiene el formato "1|contador" o "0|contador".
+                var datos = resultado.split("|");
+                if (datos.length !== 2 || (datos[0] !== "0" && datos[0] !== "1") || isNaN(datos[1])) {
+                    throw new Error("No se pudo actualizar el me gusta.");
+                }
+
+                // Actualizamos el estilo del botón y el contador sin recargar la página.
+                boton.classList.toggle("like-activo", datos[0] === "1");
+                contador.textContent = datos[1];
+            })
+            .catch(function (error) {
+                // Mostramos el error junto al botón.
+                mensaje.textContent = error.message || "No se pudo actualizar el me gusta.";
+            })
+            .then(function () {
+                // Volvemos a habilitar el botón tanto si funcionó como si hubo un error.
+                boton.disabled = false;
+            });
+    });
+});
