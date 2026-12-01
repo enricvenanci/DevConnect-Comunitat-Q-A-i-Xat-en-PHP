@@ -21,9 +21,9 @@ $messageError = $chatData['messageError'];
             <span class="marca-icono" aria-hidden="true">D</span>DevConnect
         </a>
         <div class="usuario-activo">Conectado como <strong><?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?></strong></div>
-        <a class="boton-secundario" href="dashboard.php">Inicio</a>
-        <a class="boton-secundario" href="perfil.php">Mi perfil</a>
         <nav class="barra-acciones" aria-label="Cuenta">
+            <a class="boton-secundario" href="dashboard.php">Inicio</a>
+            <a class="boton-secundario" href="perfil.php">Mi perfil</a>
             <form action="../procs/logout_proc.php" method="post">
                 <button class="boton-secundario" type="submit">Cerrar sesión</button>
             </form>
