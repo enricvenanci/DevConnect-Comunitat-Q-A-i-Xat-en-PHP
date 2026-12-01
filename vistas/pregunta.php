@@ -192,5 +192,6 @@ $error = obtener_mensaje_error();
             </form>
         </section>
     </main>
+    <script src="../js/validaciones.js"></script>
 </body>
 </html>
