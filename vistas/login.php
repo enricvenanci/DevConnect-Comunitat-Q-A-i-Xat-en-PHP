@@ -28,7 +28,7 @@ unset($_SESSION['mensaje']);
         </section>
 
         <section class="auth-contenedor">
-            <form class="auth-formulario" action="../procs/login_proc.php" method="POST">
+            <form id="formularioLogin" class="auth-formulario" action="../procs/login_proc.php" method="POST">
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Comunidad de desarrolladores</span>
                     <h2>Iniciar sesión</h2>
@@ -47,13 +47,15 @@ unset($_SESSION['mensaje']);
                     <label for="username">Username</label>
                     <input type="text" id="username" name="username" minlength="3" maxlength="50"
                            pattern="[A-Za-z0-9_]{3,50}" title="Usa entre 3 y 50 letras, números o guiones bajos."
-                           placeholder="Tu nombre de usuario" autocomplete="username" required>
+                           placeholder="Tu nombre de usuario" autocomplete="username" aria-describedby="username-error" required>
+                    <span class="aviso-campo-error" id="username-error" aria-live="polite"></span>
                 </div>
 
                 <div class="campo">
                     <label for="contrasena">Contraseña</label>
                     <input type="password" id="contrasena" name="contrasena"
-                           placeholder="••••••••" autocomplete="current-password" required>
+                           placeholder="••••••••" autocomplete="current-password" aria-describedby="contrasena-error" required>
+                    <span class="aviso-campo-error" id="contrasena-error" aria-live="polite"></span>
                 </div>
 
                 <button type="submit" class="boton-principal">Iniciar sesión</button>
@@ -62,5 +64,6 @@ unset($_SESSION['mensaje']);
             </form>
         </section>
     </main>
+    <script src="../js/validaciones.js"></script>
 </body>
 </html>
