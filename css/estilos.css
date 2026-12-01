@@ -179,6 +179,15 @@ body {
     font-weight: bold;
 }
 
+.aviso-campo-error:empty {
+    display: none;
+}
+
+.aviso-campo-error:not(:empty) {
+    display: block;
+    margin-top: 6px;
+}
+
 .boton-principal:hover {
     background: var(--color-primario-oscuro);
 }
@@ -337,6 +346,20 @@ body {
     width: min(100% - 40px, 960px);
     margin: 0 auto;
     padding: 48px 0 72px;
+}
+
+.paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 24px auto 0;
+}
+
+.paginacion-info {
+    color: var(--color-muted);
+    font-size: 14px;
+    text-align: center;
 }
 
 .buscador-superior {
@@ -976,6 +999,16 @@ body {
     .foro-contenedor {
         width: min(100% - 32px, 960px);
         padding: 28px 0 48px;
+    }
+
+    .paginacion {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .paginacion-info {
+        flex: 1 0 100%;
+        order: -1;
     }
 
     .foro-intro {

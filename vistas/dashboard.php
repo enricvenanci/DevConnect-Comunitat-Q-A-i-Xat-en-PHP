@@ -27,6 +27,15 @@ if (!is_string($buscar)) {
 }
 // Quitamos los espacios de delante y de atrás
 $buscar = trim($buscar);
+$paginaSolicitada = $_GET['pagina'] ?? 1;
+$paginaSolicitada = is_scalar($paginaSolicitada)
+    ? filter_var($paginaSolicitada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+    : false;
+$pagina = $paginaSolicitada === false ? 1 : (int) $paginaSolicitada;
+$preguntasPorPagina = 10;
+$totalPreguntas = 0;
+$totalPaginas = 1;
+$offset = 0;
 
 // Preparamos los arrays vacíos para guardar los resultados
 $usuariosEncontrados = [];
@@ -43,6 +52,16 @@ if ($buscar !== '') {
     ]);
     // Ponemos % delante y detrás para que encuentre el texto en cualquier parte 
     $textoBuscar = '%' . $buscarLiteral . '%';
+
+    $totalPreguntasStatement = $conexion->prepare(
+        "SELECT COUNT(*) FROM tbl_preguntas
+         WHERE titulo LIKE :buscar_titulo ESCAPE '!'"
+    );
+    $totalPreguntasStatement->execute([':buscar_titulo' => $textoBuscar]);
+    $totalPreguntas = (int) $totalPreguntasStatement->fetchColumn();
+    $totalPaginas = max(1, (int) ceil($totalPreguntas / $preguntasPorPagina));
+    $pagina = min($pagina, $totalPaginas);
+    $offset = ($pagina - 1) * $preguntasPorPagina;
 
     // Buscamos usuarios cuyo username o nombre contenga literalmente el texto buscado
     $sqlUsuarios = "SELECT id_usuario, username, nombre
@@ -63,16 +82,23 @@ if ($buscar !== '') {
     $sqlPreguntas = "SELECT p.id_pregunta, p.titulo
                      FROM tbl_preguntas p
                      WHERE p.titulo LIKE :buscar_titulo ESCAPE '!'
-                     ORDER BY p.hora_subida DESC";
+                     ORDER BY p.hora_subida DESC, p.id_pregunta DESC
+                     LIMIT :limite OFFSET :offset";
     // Preparamos la consulta y le pasamos el texto a buscar
     $stmtPreguntas = $conexion->prepare($sqlPreguntas);
-    $stmtPreguntas->execute([
-        'buscar_titulo' => $textoBuscar
-    ]);
+    $stmtPreguntas->bindValue(':buscar_titulo', $textoBuscar, PDO::PARAM_STR);
+    $stmtPreguntas->bindValue(':limite', $preguntasPorPagina, PDO::PARAM_INT);
+    $stmtPreguntas->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmtPreguntas->execute();
     // Guardamos los títulos de preguntas encontrados
     $preguntasEncontradas = $stmtPreguntas->fetchAll(PDO::FETCH_ASSOC);
 } else {
     // Si no se ha buscado nada, cargamos todas las preguntas del foro como siempre
+    $totalPreguntas = (int) $conexion->query('SELECT COUNT(*) FROM tbl_preguntas')->fetchColumn();
+    $totalPaginas = max(1, (int) ceil($totalPreguntas / $preguntasPorPagina));
+    $pagina = min($pagina, $totalPaginas);
+    $offset = ($pagina - 1) * $preguntasPorPagina;
+
     $sql = 'SELECT p.id_pregunta, p.titulo, p.descripcion, p.hora_subida,
                    u.id_usuario, u.username, u.nombre,
                    (SELECT COUNT(*) FROM tbl_respuestas r WHERE r.id_pregunta = p.id_pregunta) AS total_respuestas,
@@ -81,11 +107,30 @@ if ($buscar !== '') {
                     WHERE lp.id_pregunta = p.id_pregunta AND lp.id_usuario = :id_usuario) AS ha_dado_like
             FROM tbl_preguntas p
             INNER JOIN tbl_usuarios u ON u.id_usuario = p.id_usuario
-            ORDER BY p.hora_subida DESC';
+            ORDER BY p.hora_subida DESC, p.id_pregunta DESC
+            LIMIT :limite OFFSET :offset';
     $stmt = $conexion->prepare($sql);
     $stmt->bindValue(':id_usuario', $userId, PDO::PARAM_INT);
+    $stmt->bindValue(':limite', $preguntasPorPagina, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
     $stmt->execute();
     $preguntas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+$adjuntosPorPregunta = [];
+if (!empty($preguntas)) {
+    $idsPregunta = array_map('intval', array_column($preguntas, 'id_pregunta'));
+    $marcadores = implode(', ', array_fill(0, count($idsPregunta), '?'));
+    $adjuntosStatement = $conexion->prepare(
+        'SELECT id_pregunta, ruta_archivo, nombre_original_archivo, tipo_archivo
+         FROM tbl_adjuntos_preguntas
+         WHERE id_pregunta IN (' . $marcadores . ')
+         ORDER BY id_pregunta, id_adjunto'
+    );
+    $adjuntosStatement->execute($idsPregunta);
+    foreach ($adjuntosStatement->fetchAll(PDO::FETCH_ASSOC) as $adjunto) {
+        $adjuntosPorPregunta[(int) $adjunto['id_pregunta']][] = $adjunto;
+    }
 }
 $error = obtener_mensaje_error();
 $mensaje = $_SESSION['mensaje'] ?? '';
@@ -225,15 +270,7 @@ unset($_SESSION['mensaje']);
                 <section class="lista-preguntas" aria-label="Listado de preguntas">
                     <?php foreach ($preguntas as $pregunta): ?>
                         <?php
-                        // Busca los archivos adjuntos a esta pregunta.
-                        $stmtAdjuntos = $conexion->prepare(
-                            'SELECT ruta_archivo, nombre_original_archivo, tipo_archivo
-                             FROM tbl_adjuntos_preguntas
-                             WHERE id_pregunta = :id_pregunta
-                             ORDER BY id_adjunto'
-                        );
-                        $stmtAdjuntos->execute(array(':id_pregunta' => $pregunta['id_pregunta']));
-                        $adjuntosPregunta = $stmtAdjuntos->fetchAll(PDO::FETCH_ASSOC);
+                        $adjuntosPregunta = $adjuntosPorPregunta[(int) $pregunta['id_pregunta']] ?? [];
                         ?>
                         <article class="tarjeta-pregunta">
                             <div class="pregunta-meta">
@@ -288,6 +325,27 @@ unset($_SESSION['mensaje']);
                     <?php endforeach; ?>
                 </section>
             <?php endif; ?>
+        <?php endif; ?>
+        <?php if ($totalPaginas > 1): ?>
+            <?php
+            $parametrosPagina = $buscar !== '' ? ['buscar' => $buscar] : [];
+            $parametrosPagina['pagina'] = $pagina - 1;
+            $urlPaginaAnterior = 'dashboard.php?' . http_build_query($parametrosPagina);
+            $parametrosPagina['pagina'] = $pagina + 1;
+            $urlPaginaSiguiente = 'dashboard.php?' . http_build_query($parametrosPagina);
+            ?>
+            <nav class="paginacion" aria-label="Paginación de preguntas">
+                <?php if ($pagina > 1): ?>
+                    <a class="boton-secundario" rel="prev" href="<?php echo escapar($urlPaginaAnterior); ?>">Anterior</a>
+                <?php endif; ?>
+                <span class="paginacion-info">
+                    Página <?php echo $pagina; ?> de <?php echo $totalPaginas; ?>
+                    (<?php echo $totalPreguntas; ?> preguntas)
+                </span>
+                <?php if ($pagina < $totalPaginas): ?>
+                    <a class="boton-secundario" rel="next" href="<?php echo escapar($urlPaginaSiguiente); ?>">Siguiente</a>
+                <?php endif; ?>
+            </nav>
         <?php endif; ?>
     </main>
     <script src="../js/validaciones.js"></script>

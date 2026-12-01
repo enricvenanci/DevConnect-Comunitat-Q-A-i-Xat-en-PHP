@@ -36,7 +36,7 @@ unset(
         </section>
 
         <section class="auth-contenedor">
-            <form class="auth-formulario" action="../procs/register_proc.php" method="POST">
+            <form id="formularioRegistro" class="auth-formulario" action="../procs/register_proc.php" method="POST">
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Únete a DevConnect</span>
                     <h2>Crear cuenta</h2>
@@ -58,21 +58,24 @@ unset(
                     <input type="text" id="username" name="username" minlength="3" maxlength="50"
                            pattern="[A-Za-z0-9_]{3,50}" title="Usa entre 3 y 50 letras, números o guiones bajos."
                            value="<?php echo escapar($username); ?>"
-                           placeholder="Ej: guille2834" autocomplete="username" required>
+                           placeholder="Ej: guille2834" autocomplete="username" aria-describedby="username-error" required>
+                    <span class="aviso-campo-error" id="username-error" aria-live="polite"></span>
                 </div>
 
                 <div class="campo">
                     <label for="nombre">Nombre real</label>
                     <input type="text" id="nombre" name="nombre" minlength="3" maxlength="100"
                            value="<?php echo escapar($nombre); ?>"
-                           placeholder="Ej: Guillem" autocomplete="name" required>
+                           placeholder="Ej: Guillem" autocomplete="name" aria-describedby="nombre-error" required>
+                    <span class="aviso-campo-error" id="nombre-error" aria-live="polite"></span>
                 </div>
 
                 <div class="campo">
                     <label for="email">Email</label>
                     <input type="email" id="email" name="email" maxlength="100"
                            value="<?php echo escapar($email); ?>"
-                           placeholder="guillem@ejemplo.com" autocomplete="email" required>
+                           placeholder="guillem@ejemplo.com" autocomplete="email" aria-describedby="email-error" required>
+                    <span class="aviso-campo-error" id="email-error" aria-live="polite"></span>
                 </div>
 
                 <div class="campo">
@@ -80,7 +83,8 @@ unset(
                     <input type="password" id="password" name="password"
                            minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}"
                            title="Incluye al menos 8 caracteres, una mayúscula, una minúscula y un número."
-                           placeholder="Mínimo 8 caracteres, mayúscula, minúscula y número" autocomplete="new-password" required>
+                           placeholder="Mínimo 8 caracteres, mayúscula, minúscula y número" autocomplete="new-password" aria-describedby="password-error" required>
+                    <span class="aviso-campo-error" id="password-error" aria-live="polite"></span>
                 </div>
 
                 <div class="campo">
@@ -88,7 +92,8 @@ unset(
                     <input type="password" id="password2" name="password2"
                            minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}"
                            title="Incluye al menos 8 caracteres, una mayúscula, una minúscula y un número."
-                           placeholder="Introduce de nuevo la contraseña" autocomplete="new-password" required>
+                           placeholder="Introduce de nuevo la contraseña" autocomplete="new-password" aria-describedby="password2-error" required>
+                    <span class="aviso-campo-error" id="password2-error" aria-live="polite"></span>
                 </div>
 
                 <button type="submit" class="boton-principal">Crear cuenta</button>
@@ -97,5 +102,6 @@ unset(
             </form>
         </section>
     </main>
+    <script src="../js/validaciones.js"></script>
 </body>
 </html>

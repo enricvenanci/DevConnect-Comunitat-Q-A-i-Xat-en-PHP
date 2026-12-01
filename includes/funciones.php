@@ -60,14 +60,16 @@ function email_existe($conexion, $email) {
 
 function crear_usuario($conexion, $username, $nombre, $email, $password) {
     $password_hash = password_hash($password, PASSWORD_BCRYPT);
+    $descripcion = '';
     $stmt = $conexion->prepare(
-        'INSERT INTO tbl_usuarios (username, nombre, email, password)
-         VALUES (:username, :nombre, :email, :password)'
+        'INSERT INTO tbl_usuarios (username, nombre, email, password, descripcion)
+         VALUES (:username, :nombre, :email, :password, :descripcion)'
     );
     $stmt->bindParam(':username', $username, PDO::PARAM_STR);
     $stmt->bindParam(':nombre', $nombre, PDO::PARAM_STR);
     $stmt->bindParam(':email', $email, PDO::PARAM_STR);
     $stmt->bindParam(':password', $password_hash, PDO::PARAM_STR);
+    $stmt->bindParam(':descripcion', $descripcion, PDO::PARAM_STR);
     $stmt->execute();
 }
 
