@@ -40,7 +40,7 @@ $error = obtener_mensaje_error();
         <a class="marca marca-foro" href="dashboard.php"><span class="marca-icono">D</span>DevConnect</a>
         <div class="usuario-activo">Conectado como <strong><?php echo escapar($_SESSION['nom_real']); ?></strong></div>
         <nav class="barra-acciones" aria-label="Cuenta">
-            <a class="boton-secundario" href="editar_perfil.php">Editar perfil</a>
+            <a class="boton-secundario" href="perfil.php">Mi perfil</a>
             <form action="../procs/logout_proc.php" method="POST">
                 <button class="boton-secundario" type="submit">Cerrar sesión</button>
             </form>
