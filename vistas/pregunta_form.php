@@ -4,11 +4,14 @@ require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('login.php');
 require_once __DIR__ . '/../bd/conexion.php';
 
+// Este formulario sirve para CREAR y para EDITAR.
+// Si la URL lleva ?id=, estamos editando esa pregunta.
 $id_bruto = $_GET['id'] ?? '';
 $id_pregunta = is_scalar($id_bruto) ? filter_var($id_bruto, FILTER_VALIDATE_INT) : false;
 $pregunta = array('titulo' => '', 'descripcion' => '');
 $editando = $id_pregunta !== false && $id_pregunta !== null;
 
+// Al editar, cargamos la pregunta, pero solo si es mía (AND id_usuario).
 if ($editando) {
     $stmt = $conexion->prepare(
         'SELECT id_pregunta, titulo, descripcion FROM tbl_preguntas

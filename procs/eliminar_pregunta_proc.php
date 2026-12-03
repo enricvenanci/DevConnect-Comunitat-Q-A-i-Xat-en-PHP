@@ -1,4 +1,6 @@
 <?php
+// PROCESO: ELIMINAR PREGUNTA
+// Borra una pregunta con todo lo que depende de ella. Solo el autor puede hacerlo.
 session_start();
 require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('../vistas/login.php');
@@ -15,16 +17,19 @@ $id_usuario = (int) $_SESSION['usuario'];
 
 $rutas_adjuntos = array();
 try {
+    // Solo hacemos algo si el formulario indica la acción "eliminar".
     if ($accion === 'eliminar') {
         if (!$id_pregunta || $id_pregunta < 1) {
             http_response_code(400);
             exit('Pregunta no válida.');
         }
+        // Usamos una transacción: si falla un DELETE, no se borra nada.
         $conexion->beginTransaction();
         $stmt = $conexion->prepare('SELECT id_pregunta FROM tbl_preguntas WHERE id_pregunta = :id_pregunta AND id_usuario = :id_usuario');
         $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
         $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
         $stmt->execute();
+        // Si la consulta no devuelve nada, la pregunta no existe o no es tuya.
         if (!$stmt->fetchColumn()) {
             $conexion->rollBack();
             http_response_code(403);
@@ -44,6 +49,9 @@ try {
         $stmt->execute();
         $rutas_adjuntos = array_merge($rutas_adjuntos, $stmt->fetchAll(PDO::FETCH_COLUMN));
 
+        // Borramos en orden: primero lo que depende de la pregunta (likes, adjuntos,
+        // respuestas) y al final la pregunta. Si lo hiciéramos al revés, las claves
+        // foráneas (FOREIGN KEY) darían error.
         $stmt = $conexion->prepare('DELETE FROM tbl_likes_preguntas WHERE id_pregunta = :id_pregunta');
         $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
         $stmt->execute();
@@ -84,6 +92,7 @@ try {
     exit();
 }
 
+// Si la acción no era "eliminar", la petición no es válida.
 http_response_code(400);
 exit('Acción no válida.');
 ?>

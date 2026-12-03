@@ -4,7 +4,10 @@ require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('login.php');
 require_once __DIR__ . '/../bd/conexion.php';
 
+// SOLICITUDES DE AMISTAD PENDIENTES
+// Buscamos las solicitudes que me han enviado y que todavía no he respondido.
 $userId = (int) $_SESSION['usuario'];
+$estadoPendiente = 'pendiente';
 $pendingRequestsStatement = $conexion->prepare(
     'SELECT requests.id_solicitud, users.username
      FROM tbl_solicitudes AS requests
@@ -13,10 +16,9 @@ $pendingRequestsStatement = $conexion->prepare(
        AND requests.status = :status
      ORDER BY requests.hora_subida DESC'
 );
-$pendingRequestsStatement->execute([
-    ':id_receptor' => $userId,
-    ':status' => 'pendiente'
-]);
+$pendingRequestsStatement->bindParam(':id_receptor', $userId, PDO::PARAM_INT);
+$pendingRequestsStatement->bindParam(':status', $estadoPendiente, PDO::PARAM_STR);
+$pendingRequestsStatement->execute();
 $pendingRequests = $pendingRequestsStatement->fetchAll(PDO::FETCH_ASSOC);
 
 // Cogemos lo que escribe el usuario en el buscador por GET (si no viene nada, lo dejamos vacío)
@@ -27,6 +29,8 @@ if (!is_string($buscar)) {
 }
 // Quitamos los espacios de delante y de atrás
 $buscar = trim($buscar);
+// PAGINACIÓN: página que se quiere ver (dashboard.php?pagina=2).
+// Si no es un número válido, mostramos la página 1.
 $paginaSolicitada = $_GET['pagina'] ?? 1;
 $paginaSolicitada = is_scalar($paginaSolicitada)
     ? filter_var($paginaSolicitada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
@@ -53,11 +57,14 @@ if ($buscar !== '') {
     // Ponemos % delante y detrás para que encuentre el texto en cualquier parte 
     $textoBuscar = '%' . $buscarLiteral . '%';
 
+    // Contamos cuántas preguntas coinciden para saber cuántas páginas hay.
+    // OFFSET = cuántas preguntas nos saltamos para llegar a la página pedida.
     $totalPreguntasStatement = $conexion->prepare(
         "SELECT COUNT(*) FROM tbl_preguntas
          WHERE titulo LIKE :buscar_titulo ESCAPE '!'"
     );
-    $totalPreguntasStatement->execute([':buscar_titulo' => $textoBuscar]);
+    $totalPreguntasStatement->bindParam(':buscar_titulo', $textoBuscar, PDO::PARAM_STR);
+    $totalPreguntasStatement->execute();
     $totalPreguntas = (int) $totalPreguntasStatement->fetchColumn();
     $totalPaginas = max(1, (int) ceil($totalPreguntas / $preguntasPorPagina));
     $pagina = min($pagina, $totalPaginas);
@@ -71,10 +78,9 @@ if ($buscar !== '') {
                     ORDER BY nombre, username";
     // Preparamos la consulta y le pasamos el texto a buscar
     $stmtUsuarios = $conexion->prepare($sqlUsuarios);
-    $stmtUsuarios->execute([
-        'buscar_username' => $textoBuscar,
-        'buscar_nombre' => $textoBuscar
-    ]);
+    $stmtUsuarios->bindParam(':buscar_username', $textoBuscar, PDO::PARAM_STR);
+    $stmtUsuarios->bindParam(':buscar_nombre', $textoBuscar, PDO::PARAM_STR);
+    $stmtUsuarios->execute();
     // Guardamos todos los usuarios encontrados
     $usuariosEncontrados = $stmtUsuarios->fetchAll(PDO::FETCH_ASSOC);
 
@@ -86,19 +92,22 @@ if ($buscar !== '') {
                      LIMIT :limite OFFSET :offset";
     // Preparamos la consulta y le pasamos el texto a buscar
     $stmtPreguntas = $conexion->prepare($sqlPreguntas);
-    $stmtPreguntas->bindValue(':buscar_titulo', $textoBuscar, PDO::PARAM_STR);
-    $stmtPreguntas->bindValue(':limite', $preguntasPorPagina, PDO::PARAM_INT);
-    $stmtPreguntas->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmtPreguntas->bindParam(':buscar_titulo', $textoBuscar, PDO::PARAM_STR);
+    $stmtPreguntas->bindParam(':limite', $preguntasPorPagina, PDO::PARAM_INT);
+    $stmtPreguntas->bindParam(':offset', $offset, PDO::PARAM_INT);
     $stmtPreguntas->execute();
     // Guardamos los títulos de preguntas encontrados
     $preguntasEncontradas = $stmtPreguntas->fetchAll(PDO::FETCH_ASSOC);
 } else {
     // Si no se ha buscado nada, cargamos todas las preguntas del foro como siempre
+    // Contamos todas las preguntas para calcular el número de páginas.
     $totalPreguntas = (int) $conexion->query('SELECT COUNT(*) FROM tbl_preguntas')->fetchColumn();
     $totalPaginas = max(1, (int) ceil($totalPreguntas / $preguntasPorPagina));
     $pagina = min($pagina, $totalPaginas);
     $offset = ($pagina - 1) * $preguntasPorPagina;
 
+    // Cargamos las preguntas de esta página con: su autor, el número de respuestas,
+    // el número de likes y si yo ya le he dado like (ha_dado_like = 1).
     $sql = 'SELECT p.id_pregunta, p.titulo, p.descripcion, p.hora_subida,
                    u.id_usuario, u.username, u.nombre,
                    (SELECT COUNT(*) FROM tbl_respuestas r WHERE r.id_pregunta = p.id_pregunta) AS total_respuestas,
@@ -110,13 +119,15 @@ if ($buscar !== '') {
             ORDER BY p.hora_subida DESC, p.id_pregunta DESC
             LIMIT :limite OFFSET :offset';
     $stmt = $conexion->prepare($sql);
-    $stmt->bindValue(':id_usuario', $userId, PDO::PARAM_INT);
-    $stmt->bindValue(':limite', $preguntasPorPagina, PDO::PARAM_INT);
-    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->bindParam(':id_usuario', $userId, PDO::PARAM_INT);
+    $stmt->bindParam(':limite', $preguntasPorPagina, PDO::PARAM_INT);
+    $stmt->bindParam(':offset', $offset, PDO::PARAM_INT);
     $stmt->execute();
     $preguntas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// ADJUNTOS: los cargamos todos con una sola consulta (WHERE id_pregunta IN (?, ?, ...))
+// y los agrupamos por pregunta, en vez de hacer una consulta por cada pregunta.
 $adjuntosPorPregunta = [];
 if (!empty($preguntas)) {
     $idsPregunta = array_map('intval', array_column($preguntas, 'id_pregunta'));
@@ -132,6 +143,7 @@ if (!empty($preguntas)) {
         $adjuntosPorPregunta[(int) $adjunto['id_pregunta']][] = $adjunto;
     }
 }
+// Mensajes que han dejado los procesos (por ejemplo "Solicitud de amistad enviada").
 $error = obtener_mensaje_error();
 $mensaje = $_SESSION['mensaje'] ?? '';
 unset($_SESSION['mensaje']);
@@ -166,6 +178,7 @@ unset($_SESSION['mensaje']);
             <div class="alerta alerta-exito" role="status"><?php echo escapar($mensaje); ?></div>
         <?php endif; ?>
 
+        <!-- Solicitudes de amistad pendientes, con botones para aceptar o rechazar -->
         <aside class="tarjeta-pregunta" aria-label="Solicitudes de amistad">
             <h2>Solicitudes de amistad <span class="contador"><?php echo count($pendingRequests); ?></span></h2>
             <?php if (empty($pendingRequests)): ?>
@@ -302,6 +315,7 @@ unset($_SESSION['mensaje']);
                                     Ver pregunta y <?php echo (int) $pregunta['total_respuestas']; ?>
                                     <?php echo (int) $pregunta['total_respuestas'] === 1 ? 'respuesta' : 'respuestas'; ?>
                                 </a>
+                                <!-- Botón de like. Con JavaScript se envía sin recargar la página (ver js/validaciones.js) -->
                                 <form class="form-like" action="../procs/like_proc.php" method="POST">
                                     <input type="hidden" name="tipo" value="pregunta">
                                     <input type="hidden" name="origen" value="dashboard">
@@ -310,6 +324,7 @@ unset($_SESSION['mensaje']);
                                         &#9829; <span><?php echo (int) $pregunta['total_likes']; ?></span>
                                     </button>
                                 </form>
+                                <!-- Editar y Eliminar solo aparecen si la pregunta es mía -->
                                 <?php if ((int) $pregunta['id_usuario'] === (int) $_SESSION['usuario']): ?>
                                     <span class="acciones-propias">
                                         <a href="pregunta_form.php?id=<?php echo (int) $pregunta['id_pregunta']; ?>">Editar</a>
@@ -326,6 +341,7 @@ unset($_SESSION['mensaje']);
                 </section>
             <?php endif; ?>
         <?php endif; ?>
+        <!-- Enlaces de Anterior / Siguiente (solo si hay más de una página) -->
         <?php if ($totalPaginas > 1): ?>
             <?php
             $parametrosPagina = $buscar !== '' ? ['buscar' => $buscar] : [];

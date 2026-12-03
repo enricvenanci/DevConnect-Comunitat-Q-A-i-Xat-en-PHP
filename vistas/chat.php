@@ -1,4 +1,6 @@
 <?php
+// Toda la lógica está en procs/mensajes.php, que devuelve un array con los datos.
+// Aquí solo los guardamos en variables para usarlos en el HTML.
 $chatData = require __DIR__ . '/../procs/mensajes.php';
 $username = $chatData['username'];
 $friends = $chatData['friends'];
@@ -39,6 +41,7 @@ $messageError = $chatData['messageError'];
             <a class="boton-principal boton-enlace" href="dashboard.php">Buscar gente</a>
         </div>
 
+        <!-- Lista de amigos: al pulsar uno se abre su conversación -->
         <section class="tarjeta-pregunta" aria-label="Lista de amistades">
             <h2>Amistades</h2>
             <?php if (count($friends) === 0) { ?>
@@ -92,6 +95,7 @@ $messageError = $chatData['messageError'];
                     <div class="alerta alerta-error" role="alert">Escribe un mensaje de hasta 500 caracteres.</div>
                 <?php } ?>
 
+                <!-- Formulario para enviar un mensaje (lo procesa procs/mensajes.php) -->
                 <section class="panel-formulario">
                     <h2>Enviar mensaje</h2>
                     <form id="form_message" action="../procs/mensajes.php" method="post">

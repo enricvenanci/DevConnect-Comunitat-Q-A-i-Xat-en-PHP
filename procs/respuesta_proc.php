@@ -1,4 +1,6 @@
 <?php
+// PROCESO: PUBLICAR RESPUESTA
+// Guarda una respuesta a una pregunta y, si hay, su archivo adjunto.
 session_start();
 require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('../vistas/login.php');
@@ -10,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $id_pregunta = filter_var(limpiarDato($_POST['id_pregunta'] ?? ''), FILTER_VALIDATE_INT);
 $contenido = limpiarDato($_POST['contenido'] ?? '');
+// La pregunta tiene que ser válida y la respuesta debe tener entre 1 y 500 caracteres.
 if (!$id_pregunta || $id_pregunta < 1 || $contenido === '' || mb_strlen($contenido) > 500) {
     $_SESSION['error'] = 'La respuesta es obligatoria y no puede superar los 500 caracteres.';
     header('Location: ../vistas/pregunta.php?id=' . (int) $id_pregunta);
@@ -19,6 +22,7 @@ if (!$id_pregunta || $id_pregunta < 1 || $contenido === '' || mb_strlen($conteni
 require_once __DIR__ . '/../bd/conexion.php';
 $ruta_archivo_guardado = ''; // Ruta física para borrar el archivo si falla la base de datos.
 try {
+    // Comprobamos que la pregunta exista antes de responder.
     $stmt = $conexion->prepare('SELECT id_pregunta FROM tbl_preguntas WHERE id_pregunta = :id_pregunta');
     $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
     $stmt->execute();
@@ -27,6 +31,7 @@ try {
         exit('Pregunta no encontrada.');
     }
 
+    // Empezamos una transacción: o se guarda todo (respuesta + adjunto) o nada.
     $conexion->beginTransaction();
     $stmt = $conexion->prepare(
         'INSERT INTO tbl_respuestas (id_pregunta, id_usuario, contenido)
@@ -68,17 +73,18 @@ try {
                 $ruta_archivo_guardado = $directorio . '/' . $nombre_archivo;
                 // Mueve el archivo temporal y guarda sus datos en la tabla de adjuntos.
                 if (move_uploaded_file($_FILES['archivo']['tmp_name'], $ruta_archivo_guardado)) {
+                    $ruta = 'uploads/adjuntos/' . $nombre_archivo;
+                    $nombre_original = basename($_FILES['archivo']['name']);
                     $stmt = $conexion->prepare(
                         'INSERT INTO tbl_adjuntos_respuestas
                          (id_respuesta, ruta_archivo, nombre_original_archivo, tipo_archivo)
                          VALUES (:id_respuesta, :ruta, :nombre, :tipo)'
                     );
-                    $stmt->execute(array(
-                        ':id_respuesta' => $id_respuesta,
-                        ':ruta' => 'uploads/adjuntos/' . $nombre_archivo,
-                        ':nombre' => basename($_FILES['archivo']['name']),
-                        ':tipo' => $tipo_archivo
-                    ));
+                    $stmt->bindParam(':id_respuesta', $id_respuesta, PDO::PARAM_INT);
+                    $stmt->bindParam(':ruta', $ruta, PDO::PARAM_STR);
+                    $stmt->bindParam(':nombre', $nombre_original, PDO::PARAM_STR);
+                    $stmt->bindParam(':tipo', $tipo_archivo, PDO::PARAM_STR);
+                    $stmt->execute();
                 } else {
                     $_SESSION['error'] = 'No se pudo guardar el archivo.';
                     $ruta_archivo_guardado = '';
@@ -87,8 +93,10 @@ try {
         }
     }
 
+    // Todo ha ido bien: confirmamos los cambios.
     $conexion->commit();
 } catch (PDOException $e) {
+    // Si algo ha fallado, deshacemos los cambios (rollBack).
     if ($conexion->inTransaction()) {
         $conexion->rollBack();
     }

@@ -1,11 +1,13 @@
 /* FUNCIONES GENERALES DE ERRORES */
 
+// Marca un campo en rojo y escribe el mensaje de error debajo.
 function mostrarError(input, mensajeElemento, mensaje) {
     input.classList.add("campo-error");
     input.setAttribute("aria-invalid", "true");
     mensajeElemento.textContent = mensaje;
 }
 
+// Quita la marca roja y borra el mensaje de error.
 function quitarError(input, mensajeElemento) {
     input.classList.remove("campo-error");
     input.setAttribute("aria-invalid", "false");
@@ -15,6 +17,7 @@ function quitarError(input, mensajeElemento) {
 
 /* LOGIN */
 
+// Este bloque solo se ejecuta si en la página existe el formulario de login.
 if (document.getElementById("formularioLogin")) {
 
     var usernameLogin = document.getElementById("username");
@@ -64,6 +67,7 @@ if (document.getElementById("formularioLogin")) {
         }
     }
 
+    // onblur = cuando el usuario sale del campo, lo validamos al momento.
     usernameLogin.onblur = validarUsernameLogin;
     contrasenaLogin.onblur = validarContrasenaLogin;
 
@@ -73,6 +77,7 @@ if (document.getElementById("formularioLogin")) {
 
 /* REGISTRO */
 
+// Este bloque solo se ejecuta si en la página existe el formulario de registro.
 if (document.getElementById("formularioRegistro")) {
 
     var usernameRegistro = document.getElementById("username");
@@ -207,6 +212,8 @@ if (document.getElementById("formularioRegistro")) {
 
 /* LIKES */
 
+// Buscamos todos los formularios de like de la página y a cada uno
+// le cambiamos el envío para que funcione sin recargar (AJAX).
 document.querySelectorAll(".form-like").forEach(function (formulario) {
     formulario.addEventListener("submit", function (evento) {
         // Evitamos el envío normal del formulario para no recargar la página.
@@ -231,6 +238,7 @@ document.querySelectorAll(".form-like").forEach(function (formulario) {
         var datosFormulario = new FormData(formulario);
         datosFormulario.append("ajax", "1");
 
+        // fetch envía los datos a procs/like_proc.php sin recargar la página.
         fetch(formulario.action, {
             method: "POST",
             body: datosFormulario

@@ -1,7 +1,10 @@
+-- Crea la base de datos y la selecciona para crear las tablas dentro.
 CREATE DATABASE db_dev_content;
 USE db_dev_content;
 
 
+-- USUARIOS registrados. username y email son UNIQUE: no se pueden repetir.
+-- En password se guarda el hash, no la contraseña real.
 CREATE TABLE tbl_usuarios (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
@@ -13,6 +16,9 @@ CREATE TABLE tbl_usuarios (
 ) ENGINE=InnoDB;
 
 
+-- SOLICITUDES DE AMISTAD. emisor = quien la envía, receptor = quien la recibe.
+-- status indica si está pendiente, aceptada o rechazada.
+-- El CHECK impide enviarse una solicitud a uno mismo.
 CREATE TABLE tbl_solicitudes (
     id_solicitud INT AUTO_INCREMENT PRIMARY KEY,
     id_emisor INT NOT NULL,
@@ -27,6 +33,7 @@ CREATE TABLE tbl_solicitudes (
 ) ENGINE=InnoDB;
 
 
+-- MENSAJES DEL CHAT entre dos usuarios.
 CREATE TABLE tbl_mensajes (
     id_mensaje INT AUTO_INCREMENT PRIMARY KEY,
     id_emisor INT NOT NULL,
@@ -38,6 +45,7 @@ CREATE TABLE tbl_mensajes (
 ) ENGINE=InnoDB;
 
 
+-- PREGUNTAS del foro. Cada pregunta pertenece a un usuario (id_usuario).
 CREATE TABLE tbl_preguntas (
     id_pregunta INT AUTO_INCREMENT PRIMARY KEY,
     id_usuario INT NOT NULL,
@@ -48,6 +56,7 @@ CREATE TABLE tbl_preguntas (
 ) ENGINE=InnoDB;
 
 
+-- RESPUESTAS a las preguntas.
 CREATE TABLE tbl_respuestas (
     id_respuesta INT AUTO_INCREMENT PRIMARY KEY,
     id_pregunta INT NOT NULL,
@@ -59,6 +68,8 @@ CREATE TABLE tbl_respuestas (
 ) ENGINE=InnoDB;
 
 
+-- ARCHIVOS ADJUNTOS de las preguntas.
+-- Aquí solo se guarda la ruta; el archivo de verdad está en la carpeta uploads/adjuntos.
 CREATE TABLE tbl_adjuntos_preguntas (
     id_adjunto INT AUTO_INCREMENT PRIMARY KEY,
     id_pregunta INT NOT NULL,
@@ -71,6 +82,7 @@ CREATE TABLE tbl_adjuntos_preguntas (
 ) ENGINE=InnoDB;
 
 
+-- ARCHIVOS ADJUNTOS de las respuestas (igual que la tabla anterior).
 CREATE TABLE tbl_adjuntos_respuestas (
     id_adjunto INT AUTO_INCREMENT PRIMARY KEY,
     id_respuesta INT NOT NULL,
@@ -82,6 +94,7 @@ CREATE TABLE tbl_adjuntos_respuestas (
 ) ENGINE=InnoDB;
 
 
+-- LIKES de las preguntas: guarda qué usuario ha dado like a qué pregunta.
 CREATE TABLE tbl_likes_preguntas (
     id_usuario INT NOT NULL,
     id_pregunta INT NOT NULL,
@@ -93,6 +106,7 @@ CREATE TABLE tbl_likes_preguntas (
 ) ENGINE=InnoDB;
 
 
+-- LIKES de las respuestas: guarda qué usuario ha dado like a qué respuesta.
 CREATE TABLE tbl_likes_respuestas (
     id_usuario INT NOT NULL,
     id_respuesta INT NOT NULL,
