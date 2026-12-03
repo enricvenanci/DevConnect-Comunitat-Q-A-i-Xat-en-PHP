@@ -1,4 +1,7 @@
 <?php
+// PROCESO: EDITAR PERFIL
+// Aunque se llama foto_perfil_proc, guarda todo el perfil: nombre, username,
+// descripción, contraseña (opcional) y foto de perfil (opcional).
 session_start();
 
 if (!isset($_SESSION['usuario'])) {
@@ -14,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 require_once __DIR__ . '/../bd/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
 
+// Recogemos los datos del formulario.
 $id_usuario = (int) $_SESSION['usuario'];
 $username = limpiarDato($_POST['username'] ?? '');
 $nombre = limpiarDato($_POST['nombre'] ?? '');
@@ -32,6 +36,8 @@ if (
     exit;
 }
 
+// La contraseña solo se valida si el usuario ha escrito algo.
+// Si la deja vacía, no se cambia.
 if (($password !== '' || $password2 !== '') && (
     !preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}$/', $password) ||
     $password !== $password2
@@ -41,20 +47,22 @@ if (($password !== '' || $password2 !== '') && (
     exit;
 }
 
+// Comprobamos que el nuevo username no lo esté usando otra persona.
 $usernameStatement = $conexion->prepare(
     'SELECT id_usuario FROM tbl_usuarios
      WHERE username = :username AND id_usuario <> :id_usuario'
 );
-$usernameStatement->execute([
-    ':username' => $username,
-    ':id_usuario' => $id_usuario
-]);
+$usernameStatement->bindParam(':username', $username, PDO::PARAM_STR);
+$usernameStatement->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+$usernameStatement->execute();
 if ($usernameStatement->fetchColumn() !== false) {
     $_SESSION['error'] = 'Ese usuario ya está en uso.';
     header('Location: ../vistas/editar_perfil.php');
     exit;
 }
 
+// FOTO DE PERFIL: si se ha subido una, comprobamos que sea una imagen válida
+// y que no pase de 2 MB.
 $imagePath = null;
 $uploadedFile = null;
 if (isset($_FILES['profile_image']['error']) && $_FILES['profile_image']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -72,6 +80,8 @@ if (isset($_FILES['profile_image']['error']) && $_FILES['profile_image']['error'
         exit;
     }
 
+    // finfo mira el contenido real del archivo para saber su tipo
+    // (no se fía de la extensión, que se puede cambiar).
     $fileInfo = new finfo(FILEINFO_MIME_TYPE);
     $mimeType = $fileInfo->file($_FILES['profile_image']['tmp_name']);
     $tiposPermitidos = [
@@ -102,6 +112,7 @@ if (isset($_FILES['profile_image']['error']) && $_FILES['profile_image']['error'
         exit;
     }
 
+    // Le damos un nombre aleatorio para que no se repita ni se pueda adivinar.
     $storedName = bin2hex(random_bytes(16)) . '.' . $tiposPermitidos[$mimeType];
     $uploadedFile = $folder . '/' . $storedName;
     $imagePath = 'fotos_perfil/' . $storedName;
@@ -113,15 +124,19 @@ if (isset($_FILES['profile_image']['error']) && $_FILES['profile_image']['error'
     }
 }
 
+// Guardamos la ruta de la foto antigua para poder borrarla después.
 $oldImage = null;
 if ($imagePath !== null) {
     $oldImageStatement = $conexion->prepare(
         'SELECT foto_perfil_ruta FROM tbl_usuarios WHERE id_usuario = :id_usuario'
     );
-    $oldImageStatement->execute([':id_usuario' => $id_usuario]);
+    $oldImageStatement->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+    $oldImageStatement->execute();
     $oldImage = $oldImageStatement->fetchColumn();
 }
 
+// Montamos el UPDATE poco a poco: la contraseña y la foto solo se añaden
+// a la consulta si han cambiado.
 $sql = 'UPDATE tbl_usuarios
         SET username = :username, nombre = :nombre, descripcion = :descripcion';
 if ($password !== '') {
@@ -132,22 +147,23 @@ if ($imagePath !== null) {
 }
 $sql .= ' WHERE id_usuario = :id_usuario';
 
-$parameters = [
-    ':username' => $username,
-    ':nombre' => $nombre,
-    ':descripcion' => $descripcion,
-    ':id_usuario' => $id_usuario
-];
 if ($password !== '') {
-    $parameters[':password'] = password_hash($password, PASSWORD_BCRYPT);
-}
-if ($imagePath !== null) {
-    $parameters[':foto_perfil_ruta'] = $imagePath;
+    $passwordHash = password_hash($password, PASSWORD_BCRYPT);
 }
 
 try {
     $updateStatement = $conexion->prepare($sql);
-    $updateStatement->execute($parameters);
+    $updateStatement->bindParam(':username', $username, PDO::PARAM_STR);
+    $updateStatement->bindParam(':nombre', $nombre, PDO::PARAM_STR);
+    $updateStatement->bindParam(':descripcion', $descripcion, PDO::PARAM_STR);
+    $updateStatement->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+    if ($password !== '') {
+        $updateStatement->bindParam(':password', $passwordHash, PDO::PARAM_STR);
+    }
+    if ($imagePath !== null) {
+        $updateStatement->bindParam(':foto_perfil_ruta', $imagePath, PDO::PARAM_STR);
+    }
+    $updateStatement->execute();
 } catch (PDOException $exception) {
     if (is_string($uploadedFile) && is_file($uploadedFile)) {
         unlink($uploadedFile);
@@ -155,6 +171,7 @@ try {
     throw $exception;
 }
 
+// Si se ha guardado una foto nueva, borramos la antigua del disco.
 if (
     $imagePath !== null &&
     is_string($oldImage) &&
@@ -166,6 +183,7 @@ if (
     }
 }
 
+// Actualizamos el nombre de la sesión para que la cabecera muestre el nuevo.
 $_SESSION['nom_real'] = $nombre;
 header('Location: ../vistas/editar_perfil.php?updated=1');
 exit;

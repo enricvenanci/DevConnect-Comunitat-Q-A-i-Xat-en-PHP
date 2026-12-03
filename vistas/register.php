@@ -4,11 +4,14 @@ require_once __DIR__ . '/../includes/funciones.php';
 
 exigir_no_login('dashboard.php');
 
+// Recogemos los errores y los datos que guardó register_proc.php,
+// para volver a rellenar el formulario si algo salió mal.
 $errores = $_SESSION['errores'] ?? array();
 $username = $_SESSION['form_username'] ?? '';
 $nombre = $_SESSION['form_nombre'] ?? '';
 $email = $_SESSION['form_email'] ?? '';
 
+// Los borramos de la sesión para que no vuelvan a salir al recargar.
 unset(
     $_SESSION['errores'],
     $_SESSION['form_username'],
@@ -43,6 +46,7 @@ unset(
                     <p>Todos los campos son obligatorios.</p>
                 </div>
 
+                <!-- Lista de errores del registro (solo si hay alguno) -->
                 <?php if (!empty($errores)): ?>
                     <div class="alerta alerta-error" role="alert">
                         <ul>
@@ -102,6 +106,7 @@ unset(
             </form>
         </section>
     </main>
+    <!-- Validaciones en el navegador. El servidor vuelve a validarlo todo igualmente. -->
     <script src="../js/validaciones.js"></script>
 </body>
 </html>

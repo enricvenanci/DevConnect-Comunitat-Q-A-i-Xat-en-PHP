@@ -2,8 +2,10 @@
 session_start();
 require_once __DIR__ . '/../includes/funciones.php';
 
+// Si ya has iniciado sesión, vas directo al dashboard.
 exigir_no_login('dashboard.php');
 
+// Leemos los mensajes que dejaron los procesos en la sesión (errores o avisos).
 $error = obtener_mensaje_error();
 $mensaje = $_SESSION['mensaje'] ?? '';
 unset($_SESSION['mensaje']);
@@ -28,6 +30,7 @@ unset($_SESSION['mensaje']);
         </section>
 
         <section class="auth-contenedor">
+            <!-- El formulario envía los datos a procs/login_proc.php -->
             <form id="formularioLogin" class="auth-formulario" action="../procs/login_proc.php" method="POST">
                 <div class="auth-cabecera">
                     <span class="auth-etiqueta">Comunidad de desarrolladores</span>
@@ -64,6 +67,7 @@ unset($_SESSION['mensaje']);
             </form>
         </section>
     </main>
+    <!-- Validaciones en el navegador. El servidor vuelve a validarlo todo igualmente. -->
     <script src="../js/validaciones.js"></script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 <?php
 
+// PROCESO: REGISTRO
+// Valida los datos del formulario de registro y crea el usuario.
 session_start();
 
 require_once __DIR__ . '/../bd/conexion.php';
@@ -10,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit();
 }
 
+// Si ya tienes sesión iniciada no tiene sentido registrarse: vamos al dashboard.
 exigir_no_login('../vistas/dashboard.php');
 
 $errores = array();
@@ -26,12 +29,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
     $password2 = isset($_POST['password2']) && is_string($_POST['password2']) ? $_POST['password2'] : '';
 
+    // validar_registro() (en includes/funciones.php) devuelve un array con los errores.
     $errores = validar_registro($username, $nombre, $email, $password, $password2);
 
     if (empty($errores)) {
 
         try {
 
+            // Comprobamos que el username y el email no estén ya en uso.
             if (username_existe($conexion, $username)) {
                 $errores[] = 'Ese username ya está en uso.';
             }
@@ -62,10 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 
+// Si llegamos aquí es que ha habido errores. Los guardamos en la sesión junto
+// con lo que escribió el usuario, para que el formulario no salga vacío.
 // Datos que necesita la vista
 $_SESSION['errores'] = $errores;
 $_SESSION['form_username'] = $username;
 $_SESSION['form_nombre'] = $nombre;
 $_SESSION['form_email'] = $email;
 
-require __DIR__ . '/../vistas/register.php';
+header('Location: ../vistas/register.php');
+exit();

@@ -12,8 +12,10 @@ $contrasena_bd = '';
 try {
     $conexion = new PDO("mysql:host=$servidor;dbname=$nombre_bd;charset=utf8mb4", $usuario_bd, $contrasena_bd);
     $conexion->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    // Usamos las sentencias preparadas de verdad de MySQL (más seguro contra inyección SQL).
     $conexion->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
 } catch (PDOException $e) {
+    // Si no se puede conectar, devolvemos error 500 y paramos el programa con un mensaje.
     http_response_code(500);
     exit('No se pudo conectar con la base de datos. Comprueba la configuración e inténtalo de nuevo.');
 }

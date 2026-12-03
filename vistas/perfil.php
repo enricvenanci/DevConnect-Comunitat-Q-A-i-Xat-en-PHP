@@ -8,6 +8,8 @@ require_once __DIR__ . '/../bd/conexion.php';
 
 $id_usuario_sesion = (int) $_SESSION['usuario'];
 $nombre_sesion = $_SESSION['nom_real'];
+// Username del perfil que queremos ver. Puede llegar por POST (desde el buscador)
+// o por GET (perfil.php?username=...). Si no llega ninguno, mostramos el mío.
 $usernameSeleccionado = $_POST['username'] ?? $_GET['username'] ?? '';
 
 if (is_string($usernameSeleccionado) && $usernameSeleccionado !== '') {
@@ -15,13 +17,15 @@ if (is_string($usernameSeleccionado) && $usernameSeleccionado !== '') {
         'SELECT id_usuario, username, nombre, descripcion, foto_perfil_ruta
          FROM tbl_usuarios WHERE username = :username'
     );
-    $stmt->execute([':username' => $usernameSeleccionado]);
+    $stmt->bindParam(':username', $usernameSeleccionado, PDO::PARAM_STR);
+    $stmt->execute();
 } else {
     $stmt = $conexion->prepare(
         'SELECT id_usuario, username, nombre, descripcion, foto_perfil_ruta
          FROM tbl_usuarios WHERE id_usuario = :id_usuario'
     );
-    $stmt->execute([':id_usuario' => $id_usuario_sesion]);
+    $stmt->bindParam(':id_usuario', $id_usuario_sesion, PDO::PARAM_INT);
+    $stmt->execute();
 }
 
 $perfil = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -29,9 +33,13 @@ if (!$perfil) {
     http_response_code(404);
     exit('El usuario que buscas no existe.');
 }
+// ¿Estoy viendo mi propio perfil? (true / false)
 $esMiPerfil = (int) $perfil['id_usuario'] === $id_usuario_sesion;
 $estadoSolicitud = '';
+$idPerfil = (int) $perfil['id_usuario'];
 
+// Si es el perfil de otra persona, miramos cómo está la amistad entre los dos
+// para saber qué mostrar: botón de enviar, "pendiente" o "ya sois amigos".
 if (!$esMiPerfil) {
     $solicitudesStmt = $conexion->prepare(
         'SELECT id_emisor, id_receptor, status
@@ -39,12 +47,11 @@ if (!$esMiPerfil) {
          WHERE (id_emisor = :id_emisor AND id_receptor = :id_receptor)
             OR (id_emisor = :id_receptor_inverso AND id_receptor = :id_emisor_inverso)'
     );
-    $solicitudesStmt->execute([
-        ':id_emisor' => $id_usuario_sesion,
-        ':id_receptor' => (int) $perfil['id_usuario'],
-        ':id_receptor_inverso' => (int) $perfil['id_usuario'],
-        ':id_emisor_inverso' => $id_usuario_sesion
-    ]);
+    $solicitudesStmt->bindParam(':id_emisor', $id_usuario_sesion, PDO::PARAM_INT);
+    $solicitudesStmt->bindParam(':id_receptor', $idPerfil, PDO::PARAM_INT);
+    $solicitudesStmt->bindParam(':id_receptor_inverso', $idPerfil, PDO::PARAM_INT);
+    $solicitudesStmt->bindParam(':id_emisor_inverso', $id_usuario_sesion, PDO::PARAM_INT);
+    $solicitudesStmt->execute();
 
     foreach ($solicitudesStmt->fetchAll(PDO::FETCH_ASSOC) as $solicitud) {
         if ($solicitud['status'] === 'aceptada') {
@@ -66,13 +73,15 @@ $error = obtener_mensaje_error();
 $mensaje = $_SESSION['mensaje'] ?? '';
 unset($_SESSION['mensaje']);
 
+// Preguntas publicadas por este usuario, de la más nueva a la más antigua.
 $preguntasStmt = $conexion->prepare(
     'SELECT id_pregunta, titulo, descripcion, hora_subida
      FROM tbl_preguntas
      WHERE id_usuario = :id_usuario
      ORDER BY hora_subida DESC'
 );
-$preguntasStmt->execute([':id_usuario' => (int) $perfil['id_usuario']]);
+$preguntasStmt->bindParam(':id_usuario', $idPerfil, PDO::PARAM_INT);
+$preguntasStmt->execute();
 $preguntas = $preguntasStmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
@@ -120,6 +129,7 @@ $preguntas = $preguntasStmt->fetchAll(PDO::FETCH_ASSOC);
                 <?php if ($mensaje !== ''): ?>
                     <div class="alerta alerta-exito" role="status"><?php echo escapar($mensaje); ?></div>
                 <?php endif; ?>
+                <!-- Según el estado de la amistad mostramos un botón o un texto -->
                 <?php if (!$esMiPerfil): ?>
                     <?php if ($estadoSolicitud === ''): ?>
                         <form action="../procs/enviar_solicitud_proc.php" method="post">

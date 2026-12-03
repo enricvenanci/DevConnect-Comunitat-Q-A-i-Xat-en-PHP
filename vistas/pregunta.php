@@ -4,13 +4,16 @@ require_once __DIR__ . '/../includes/funciones.php';
 exigir_login('login.php');
 require_once __DIR__ . '/../bd/conexion.php';
 
+// id de la pregunta que viene en la URL (pregunta.php?id=5).
 $id_bruto = $_GET['id'] ?? '';
 $id_pregunta = is_scalar($id_bruto) ? filter_var($id_bruto, FILTER_VALIDATE_INT) : false;
+$id_usuario_sesion = (int) $_SESSION['usuario'];
 if (!$id_pregunta || $id_pregunta < 1) {
     http_response_code(404);
     exit('Pregunta no encontrada.');
 }
 
+// Cargamos la pregunta con su autor, el total de likes y si yo le he dado like.
 $stmt = $conexion->prepare(
     'SELECT p.id_pregunta, p.id_usuario, p.titulo, p.descripcion, p.hora_subida,
             u.username, u.nombre,
@@ -21,7 +24,7 @@ $stmt = $conexion->prepare(
      WHERE p.id_pregunta = :id_pregunta'
 );
 $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
-$stmt->bindValue(':id_usuario_like', (int) $_SESSION['usuario'], PDO::PARAM_INT);
+$stmt->bindParam(':id_usuario_like', $id_usuario_sesion, PDO::PARAM_INT);
 $stmt->execute();
 $pregunta = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$pregunta) {
@@ -29,6 +32,7 @@ if (!$pregunta) {
     exit('Pregunta no encontrada.');
 }
 
+// Cargamos las respuestas de la pregunta, de la más nueva a la más antigua.
 $stmt = $conexion->prepare(
     'SELECT r.id_respuesta, r.contenido, r.hora_subida, u.username, u.nombre,
             (SELECT COUNT(*) FROM tbl_likes_respuestas lr WHERE lr.id_respuesta = r.id_respuesta) AS total_likes,
@@ -39,7 +43,7 @@ $stmt = $conexion->prepare(
      ORDER BY r.hora_subida DESC, r.id_respuesta DESC'
 );
 $stmt->bindParam(':id_pregunta', $id_pregunta, PDO::PARAM_INT);
-$stmt->bindValue(':id_usuario_like', (int) $_SESSION['usuario'], PDO::PARAM_INT);
+$stmt->bindParam(':id_usuario_like', $id_usuario_sesion, PDO::PARAM_INT);
 $stmt->execute();
 $respuestas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 // Busca los archivos adjuntos a la pregunta.
@@ -174,6 +178,7 @@ $error = obtener_mensaje_error();
             <?php endif; ?>
         </section>
 
+        <!-- Formulario para publicar una respuesta (lo procesa procs/respuesta_proc.php) -->
         <section class="panel-formulario">
             <h2>Tu respuesta</h2>
             <!-- multipart/form-data permite enviar archivos junto con los campos del formulario. -->

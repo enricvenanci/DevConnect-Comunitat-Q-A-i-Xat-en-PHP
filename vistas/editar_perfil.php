@@ -6,11 +6,14 @@ exigir_login('login.php');
 
 require_once __DIR__ . '/../bd/conexion.php';
 
+// Cargamos los datos actuales del usuario para rellenar el formulario.
 $stmt = $conexion->prepare(
     'SELECT username, nombre, descripcion, foto_perfil_ruta
      FROM tbl_usuarios WHERE id_usuario = :id_usuario'
 );
-$stmt->execute([':id_usuario' => (int) $_SESSION['usuario']]);
+$id_usuario = (int) $_SESSION['usuario'];
+$stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
+$stmt->execute();
 $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$usuario) {
@@ -19,6 +22,7 @@ if (!$usuario) {
 }
 
 $error = obtener_mensaje_error();
+// Si la URL lleva ?updated=1 es que el perfil se acaba de guardar bien.
 $updated = isset($_GET['updated']) && $_GET['updated'] === '1';
 ?>
 <!DOCTYPE html>
@@ -61,6 +65,7 @@ $updated = isset($_GET['updated']) && $_GET['updated'] === '1';
                     alt="Tu foto de perfil">
             <?php endif; ?>
 
+            <!-- enctype="multipart/form-data" es necesario para poder subir la foto -->
             <form action="../procs/foto_perfil_proc.php" method="POST" enctype="multipart/form-data">
                 <div class="campo">
                     <label for="nombre">Nombre</label>
